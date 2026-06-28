@@ -87,6 +87,9 @@
         <action
             android:id="@+id/action_home_to_find_nearby"
             app:destination="@id/findNearbyFragment" />
+        <action
+            android:id="@+id/action_home_to_add_plant"
+            app:destination="@id/addPlantFragment" />
     </fragment>
 
     <fragment
@@ -134,6 +137,12 @@
         android:name="com.example.floravault.ui.space.SpaceAnalyzerFragment"
         android:label="Space Analyzer"
         tools:layout="@layout/fragment_space_analyzer" />
+
+    <fragment
+        android:id="@+id/addPlantFragment"
+        android:name="com.example.floravault.ui.home.AddPlantFragment"
+        android:label="Add Plant"
+        tools:layout="@layout/fragment_add_plant" />
 
     <fragment
         android:id="@+id/findNearbyFragment"
