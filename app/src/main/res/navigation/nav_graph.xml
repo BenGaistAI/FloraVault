@@ -12,13 +12,11 @@
         android:name="com.example.floravault.ui.splash.SplashFragment"
         android:label="Splash"
         tools:layout="@layout/fragment_splash">
-        <!-- First launch: show onboarding -->
         <action
             android:id="@+id/action_splash_to_onboarding"
             app:destination="@id/onboardingFragment"
             app:popUpTo="@id/splashFragment"
             app:popUpToInclusive="true" />
-        <!-- Already authenticated: go straight to home -->
         <action
             android:id="@+id/action_splash_to_home"
             app:destination="@id/homeFragment"
@@ -44,7 +42,6 @@
         <action
             android:id="@+id/action_login_to_register"
             app:destination="@id/registerFragment" />
-        <!-- Clear the entire auth back stack on successful login -->
         <action
             android:id="@+id/action_login_to_home"
             app:destination="@id/homeFragment"
@@ -57,7 +54,6 @@
         android:name="com.example.floravault.ui.auth.RegisterFragment"
         android:label="Register"
         tools:layout="@layout/fragment_register">
-        <!-- Clear the entire auth back stack on successful registration -->
         <action
             android:id="@+id/action_register_to_home"
             app:destination="@id/homeFragment"
@@ -116,15 +112,58 @@
         android:label="Plant Scanner"
         tools:layout="@layout/fragment_plant_scanner">
         <action
+            android:id="@+id/action_scanner_to_result"
+            app:destination="@id/plantIdentificationResultFragment" />
+        <action
+            android:id="@+id/action_scanner_to_add_plant"
+            app:destination="@id/addPlantFragment" />
+        <action
             android:id="@+id/action_scanner_to_plant_profile"
             app:destination="@id/plantProfileFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/plantIdentificationResultFragment"
+        android:name="com.example.floravault.ui.scanner.PlantIdentificationResultFragment"
+        android:label="Identification Result"
+        tools:layout="@layout/fragment_plant_identification_result">
+        <action
+            android:id="@+id/action_result_to_add_plant"
+            app:destination="@id/addPlantFragment"
+            app:popUpTo="@id/plantScannerFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment
         android:id="@+id/plantProfileFragment"
         android:name="com.example.floravault.ui.plant.PlantProfileFragment"
         android:label="Plant Profile"
-        tools:layout="@layout/fragment_plant_profile" />
+        tools:layout="@layout/fragment_plant_profile">
+        <argument
+            android:name="plantId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <action
+            android:id="@+id/action_profile_to_add_plant"
+            app:destination="@id/addPlantFragment" />
+        <action
+            android:id="@+id/action_profile_to_disease_detector"
+            app:destination="@id/diseaseDetectorFragment" />
+        <action
+            android:id="@+id/action_profile_to_activity_log"
+            app:destination="@id/plantActivityLogFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/plantActivityLogFragment"
+        android:name="com.example.floravault.ui.plant.PlantActivityLogFragment"
+        android:label="Activity Log"
+        tools:layout="@layout/fragment_plant_activity_log">
+        <argument
+            android:name="plantId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+    </fragment>
 
     <fragment
         android:id="@+id/diseaseDetectorFragment"
@@ -142,7 +181,25 @@
         android:id="@+id/addPlantFragment"
         android:name="com.example.floravault.ui.home.AddPlantFragment"
         android:label="Add Plant"
-        tools:layout="@layout/fragment_add_plant" />
+        tools:layout="@layout/fragment_add_plant">
+        <action
+            android:id="@+id/action_add_plant_to_scanner"
+            app:destination="@id/plantScannerFragment"
+            app:popUpTo="@id/addPlantFragment"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_add_plant_to_scanner_keepback"
+            app:destination="@id/plantScannerFragment" />
+        <action
+            android:id="@+id/action_add_plant_to_photo_editor"
+            app:destination="@id/photoEditorFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/photoEditorFragment"
+        android:name="com.example.floravault.ui.editor.PhotoEditorFragment"
+        android:label="Edit Photo"
+        tools:layout="@layout/fragment_photo_editor" />
 
     <fragment
         android:id="@+id/findNearbyFragment"

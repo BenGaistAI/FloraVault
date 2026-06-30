@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "85778007759",
+    "project_id": "floravault-d9065",
+    "storage_bucket": "floravault-d9065.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:85778007759:android:dfcf5353636ccf793299ba",
+        "android_client_info": {
+          "package_name": "com.example.floravault"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "85778007759-pmcj8jnmbuv7p60lo4rv233hfnlfvv0f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.floravault",
+            "certificate_hash": "c1ad24fffe76ba838214c377513f86169d21f6fe"
+          }
+        },
+        {
+          "client_id": "85778007759-nbh39pv3nj81mcs4okbbjd77ljmia1pi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCXbz-kUaJKP9F7Idd0fNpoLI4H2HeWN6o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "85778007759-nbh39pv3nj81mcs4okbbjd77ljmia1pi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

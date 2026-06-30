@@ -5,8 +5,13 @@
 
     <!-- Plant green palette -->
     <color name="green_50">#E8F5E9</color>
+
     <color name="green_100">#C8E6C9</color>
     <color name="green_500">#4CAF50</color>
     <color name="green_700">#388E3C</color>
     <color name="green_900">#1B5E20</color>
+
+    <!-- Confidence indicator palette -->
+    <color name="orange_500">#FF9800</color>
+    <color name="red_500">#F44336</color>
 </resources>

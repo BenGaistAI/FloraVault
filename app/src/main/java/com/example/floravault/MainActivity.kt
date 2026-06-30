@@ -23,6 +23,10 @@ class MainActivity : AppCompatActivity() {
         R.id.settingsFragment
     )
 
+    // Stored so the nav-change listener can apply correct bottom inset
+    // even if it fires before the first window-insets callback.
+    private var navBarHeight = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -31,8 +35,21 @@ class MainActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.root.updatePadding(top = bars.top, left = bars.left, right = bars.right)
+            navBarHeight = bars.bottom
+
+            // Left/right always; top always — keeps every fragment below the status bar
+            binding.root.updatePadding(
+                top = bars.top,
+                left = bars.left,
+                right = bars.right
+            )
+            // When the bottom nav is visible it handles its own bottom inset.
+            // When it is hidden (detail screens) the root itself must consume it
+            // so fragments cannot render behind the system navigation bar.
+            val isMainScreen = navController.currentDestination?.id in bottomNavDestinations
+            binding.root.updatePadding(bottom = if (isMainScreen) 0 else bars.bottom)
             binding.bottomNavigationView.updatePadding(bottom = bars.bottom)
+
             insets
         }
 
@@ -43,7 +60,10 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNavigationView.setupWithNavController(navController)
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            binding.bottomNavigationView.isVisible = destination.id in bottomNavDestinations
+            val isMain = destination.id in bottomNavDestinations
+            binding.bottomNavigationView.isVisible = isMain
+            // Switch root bottom padding so detail screens clear the nav bar
+            binding.root.updatePadding(bottom = if (isMain) 0 else navBarHeight)
         }
     }
 }

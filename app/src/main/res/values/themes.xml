@@ -17,6 +17,13 @@
         <item name="cornerSize">50%</item>
     </style>
 
+    <style name="ShapeAppearance.FloraVault.RoundedBottomCorners" parent="">
+        <item name="cornerFamilyBottomLeft">rounded</item>
+        <item name="cornerFamilyBottomRight">rounded</item>
+        <item name="cornerSizeBottomLeft">24dp</item>
+        <item name="cornerSizeBottomRight">24dp</item>
+    </style>
+
     <!-- Shared style for every tappable settings row -->
     <style name="FloraVault.SettingsRow" parent="">
         <item name="android:layout_width">match_parent</item>
