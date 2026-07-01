@@ -1,7 +1,7 @@
 package com.example.floravault.ui.home
 
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.graphics.PorterDuff
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
@@ -16,6 +16,8 @@ import com.bumptech.glide.Glide
 import com.example.floravault.R
 import com.example.floravault.data.local.Plant
 import com.example.floravault.data.local.PlantGroup
+import com.example.floravault.data.local.displayName
+import com.example.floravault.data.local.displaySubtitle
 import com.example.floravault.databinding.PlantCardItemBinding
 import com.google.android.material.card.MaterialCardView
 
@@ -38,7 +40,6 @@ class PlantAdapter(
             notifyDataSetChanged()
             return
         }
-        // Targeted refresh for only changed items
         val changedIds = (oldSelected + selected).filter { id ->
             (id in oldSelected) != (id in selected)
         }.toSet()
@@ -69,13 +70,10 @@ class PlantAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(plant: Plant) {
-            binding.tvPlantName.text = plant.name
-            binding.tvSpecies.text = plant.species.ifEmpty { "Unknown species" }
-            binding.healthDot.setBackgroundResource(
-                if (plant.isHealthy) R.drawable.dot_active else R.drawable.dot_health_red
-            )
+            binding.tvPlantName.text = plant.displayName()
+            binding.tvSpecies.text = plant.displaySubtitle().ifEmpty { "Unknown species" }
             bindPhoto(plant)
-            bindGroupDot(plant)
+            bindGroupSymbol(plant)
             bindSelectionState(plant)
             bindClickListeners(plant)
         }
@@ -98,24 +96,33 @@ class PlantAdapter(
             }
         }
 
-        private fun bindGroupDot(plant: Plant) {
+        private fun bindGroupSymbol(plant: Plant) {
             val group = plant.groupId?.let { groupMap[it] }
             if (group != null) {
-                binding.groupColorDot.visibility = View.VISIBLE
-                val dp = binding.root.resources.displayMetrics.density
-                val drawable = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    try {
-                        setColor(Color.parseColor(group.colorHex))
-                    } catch (_: IllegalArgumentException) {
-                        setColor(ContextCompat.getColor(binding.root.context, R.color.green_500))
-                    }
-                    setStroke((1.5f * dp).toInt(), 0x55FFFFFF)
+                binding.ivGroupSymbol.visibility = View.VISIBLE
+                binding.ivGroupSymbol.setImageResource(symbolToDrawable(group.symbol))
+                try {
+                    binding.ivGroupSymbol.setColorFilter(
+                        Color.parseColor(group.colorHex), PorterDuff.Mode.SRC_IN
+                    )
+                } catch (_: IllegalArgumentException) {
+                    binding.ivGroupSymbol.setColorFilter(
+                        ContextCompat.getColor(binding.root.context, R.color.green_500),
+                        PorterDuff.Mode.SRC_IN
+                    )
                 }
-                binding.groupColorDot.background = drawable
             } else {
-                binding.groupColorDot.visibility = View.GONE
+                binding.ivGroupSymbol.visibility = View.GONE
+                binding.ivGroupSymbol.clearColorFilter()
             }
+        }
+
+        private fun symbolToDrawable(symbol: String): Int = when (symbol) {
+            "STAR"    -> R.drawable.ic_group_star
+            "HEART"   -> R.drawable.ic_group_heart
+            "DIAMOND" -> R.drawable.ic_group_diamond
+            "LEAF"    -> R.drawable.ic_group_leaf
+            else      -> R.drawable.ic_group_circle
         }
 
         private fun bindSelectionState(plant: Plant) {

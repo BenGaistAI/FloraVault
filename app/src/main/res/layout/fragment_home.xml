@@ -117,6 +117,17 @@
             android:text="All"
             android:textColor="?attr/colorOnPrimaryContainer" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnManageGroup"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:backgroundTint="@android:color/transparent"
+            android:contentDescription="Group settings"
+            android:visibility="gone"
+            app:icon="@drawable/ic_edit"
+            app:iconTint="?attr/colorOnPrimaryContainer" />
+
     </LinearLayout>
 
     <!-- Bottom action bar for batch operations — slides up when selection is active -->

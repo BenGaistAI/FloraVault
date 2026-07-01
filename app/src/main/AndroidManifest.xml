@@ -2,12 +2,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Camera + media -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+
+    <!-- Notifications (Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Exact alarms for TIME_BASED reminders (Android 12+) -->
+    <!-- USE_EXACT_ALARM: auto-granted on API 33+ for reminder apps, no user action needed -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- SCHEDULE_EXACT_ALARM: auto-granted on API 31-32 at install; user may revoke on API 31-32 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Wake device for reminders; reschedule after reboot -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".FloraVaultApp"
@@ -19,15 +34,48 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.FloraVault">
+
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Notification action handler (Done / Snooze buttons on notifications) -->
+        <receiver
+            android:name=".notifications.NotificationActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.floravault.ACTION_MARK_DONE" />
+                <action android:name="com.example.floravault.ACTION_SNOOZE" />
+                <action android:name="com.example.floravault.ACTION_MARK_ALL_GROUP" />
+                <action android:name="com.example.floravault.ACTION_SNOOZE_GROUP" />
+            </intent-filter>
+        </receiver>
+
+        <!-- AlarmManager receiver for TIME_BASED reminders -->
+        <receiver
+            android:name=".notifications.AlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.floravault.ACTION_PLANT_WATER" />
+                <action android:name="com.example.floravault.ACTION_PLANT_FERTILIZE" />
+                <action android:name="com.example.floravault.ACTION_GROUP_WATER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Re-schedule reminders after reboot -->
+        <receiver
+            android:name=".notifications.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -38,6 +86,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
     </application>
 
 </manifest>

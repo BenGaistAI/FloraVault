@@ -14,4 +14,5 @@
     <!-- Confidence indicator palette -->
     <color name="orange_500">#FF9800</color>
     <color name="red_500">#F44336</color>
+    <color name="amber_700">#F9A825</color>
 </resources>

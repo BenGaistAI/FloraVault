@@ -22,17 +22,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
-        <!-- Group color indicator dot (bottom-left of image) -->
-        <View
-            android:id="@+id/groupColorDot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="@id/ivPlantPhoto"
-            app:layout_constraintStart_toStartOf="parent" />
-
         <!-- Selection badge (top-right of image) -->
         <ImageView
             android:id="@+id/ivSelectionBadge"
@@ -59,13 +48,16 @@
             android:paddingTop="10dp"
             app:layout_constraintTop_toBottomOf="@id/ivPlantPhoto"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/healthDot" />
+            app:layout_constraintEnd_toStartOf="@id/ivGroupSymbol" />
 
-        <View
-            android:id="@+id/healthDot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
+        <!-- Group symbol — shown only when plant belongs to a group -->
+        <ImageView
+            android:id="@+id/ivGroupSymbol"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:layout_marginEnd="12dp"
+            android:visibility="gone"
+            android:importantForAccessibility="no"
             app:layout_constraintTop_toTopOf="@id/tvPlantName"
             app:layout_constraintBottom_toBottomOf="@id/tvPlantName"
             app:layout_constraintEnd_toEndOf="parent" />

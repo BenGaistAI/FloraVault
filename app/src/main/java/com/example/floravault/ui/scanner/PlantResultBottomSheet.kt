@@ -60,10 +60,16 @@ class PlantResultBottomSheet : BottomSheetDialogFragment() {
 
         val top = results[0]
         val confidence = (top.score * 100).toInt()
-        val commonName = top.species.commonNames.firstOrNull() ?: "Unknown"
+        val commonName = top.species.commonNames.firstOrNull()
+        val extraCount = top.species.commonNames.size - 1
 
         binding.tvScientificName.text = top.species.scientificName
-        binding.tvCommonName.text = commonName
+        binding.tvScientificName.setTypeface(binding.tvScientificName.typeface, android.graphics.Typeface.BOLD_ITALIC)
+        binding.tvCommonName.text = when {
+            commonName == null -> "No common name available"
+            extraCount > 0 -> "🌿 $commonName  +$extraCount more"
+            else -> "🌿 $commonName"
+        }
 
         binding.tvFamilyGenus.text = buildString {
             if (top.species.family.name.isNotEmpty()) append("Family: ${top.species.family.name}")
@@ -83,7 +89,7 @@ class PlantResultBottomSheet : BottomSheetDialogFragment() {
         }
         binding.confidenceBar.setIndicatorColor(indicatorColor)
 
-        if (confidence < 30) {
+        if (confidence < 20) {
             binding.cardLowConfidence.visibility = View.VISIBLE
         }
     }
@@ -101,10 +107,12 @@ class PlantResultBottomSheet : BottomSheetDialogFragment() {
                 binding.containerOtherResults,
                 false
             )
-            itemView.findViewById<TextView>(R.id.tvOtherScientificName).text =
-                result.species.scientificName
+            val sciView = itemView.findViewById<TextView>(R.id.tvOtherScientificName)
+            sciView.text = result.species.scientificName
+            sciView.setTypeface(sciView.typeface, android.graphics.Typeface.BOLD_ITALIC)
+            val cn = result.species.commonNames.firstOrNull()
             itemView.findViewById<TextView>(R.id.tvOtherCommonName).text =
-                result.species.commonNames.firstOrNull() ?: ""
+                if (cn != null) "🌿 $cn" else "No common name available"
             itemView.findViewById<TextView>(R.id.tvOtherScore).text =
                 "${(result.score * 100).toInt()}%"
             binding.containerOtherResults.addView(itemView)
@@ -116,7 +124,8 @@ class PlantResultBottomSheet : BottomSheetDialogFragment() {
 
         binding.btnAddToGarden.setOnClickListener {
             val bundle = Bundle().apply {
-                putString(ARG_PREFILL_NAME, top?.species?.commonNames?.firstOrNull() ?: "")
+                putString(ARG_PREFILL_NAME, top?.species?.commonNames?.firstOrNull()
+                    ?: top?.species?.scientificName ?: "")
                 putString(ARG_PREFILL_SPECIES, top?.species?.scientificName ?: "")
             }
             dismiss()

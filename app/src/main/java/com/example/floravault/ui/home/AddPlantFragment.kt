@@ -1,10 +1,15 @@
 package com.example.floravault.ui.home
 
 import android.Manifest
+import android.app.AlarmManager
+import android.app.TimePickerDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.Settings
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.view.LayoutInflater
@@ -22,8 +27,10 @@ import com.bumptech.glide.Glide
 import com.example.floravault.R
 import com.example.floravault.data.local.Plant
 import com.example.floravault.databinding.FragmentAddPlantBinding
+import com.example.floravault.notifications.ReminderScheduler
 import com.example.floravault.ui.editor.PhotoEditorFragment
 import com.example.floravault.ui.scanner.PlantIdentificationResultFragment
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -49,6 +56,12 @@ class AddPlantFragment : Fragment() {
     private var fertilizingDays = 30
     private var notesExpanded = false
 
+    // Reminder state
+    private var waterTimeHour = 9
+    private var waterTimeMinute = 0
+    private var fertTimeHour = 9
+    private var fertTimeMinute = 0
+
     private val galleryLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri -> uri?.let { loadPhoto(it) } }
@@ -64,6 +77,10 @@ class AddPlantFragment : Fragment() {
         else Snackbar.make(binding.root, "Camera permission required", Snackbar.LENGTH_SHORT).show()
     }
 
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* permission handled silently */ }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -76,7 +93,6 @@ class AddPlantFragment : Fragment() {
 
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
 
-        // Receive edited photo from PhotoEditorFragment
         setFragmentResultListener(PhotoEditorFragment.REQUEST_KEY) { _, bundle ->
             val path = bundle.getString(PhotoEditorFragment.RESULT_IMAGE_PATH) ?: return@setFragmentResultListener
             selectedPhotoUri = null
@@ -84,7 +100,6 @@ class AddPlantFragment : Fragment() {
             loadPhotoFromUri(path)
         }
 
-        // Receive scan results when returning from scan during edit mode (SavedStateHandle pattern)
         findNavController().currentBackStackEntry?.savedStateHandle
             ?.getLiveData<Bundle>(PlantIdentificationResultFragment.SCAN_FROM_EDITOR_KEY)
             ?.observe(viewLifecycleOwner) { scanBundle ->
@@ -96,9 +111,20 @@ class AddPlantFragment : Fragment() {
                 }
             }
 
+        // Observe new plant insert to schedule its reminder
+        viewModel.lastInsertedPlant.observe(viewLifecycleOwner) { plant ->
+            if (plant != null) {
+                lifecycleScope.launch {
+                    ReminderScheduler.schedulePlantReminders(requireContext(), plant)
+                }
+                viewModel.clearLastInsertedPlant()
+            }
+        }
+
         setupSteppers()
         setupFertilizingSwitch()
         setupNotesToggle()
+        setupReminderUI()
 
         val plantId = arguments?.getInt(ARG_PLANT_ID, -1) ?: -1
         if (plantId > 0) {
@@ -110,6 +136,141 @@ class AddPlantFragment : Fragment() {
         binding.photoContainer.setOnClickListener { showPhotoSourceDialog() }
         binding.btnSavePlant.setOnClickListener { savePlant() }
     }
+
+    // ── Reminder UI ───────────────────────────────────────────────────────────
+
+    private fun setupReminderUI() {
+        // Default: None selected
+        binding.toggleReminderMode.check(R.id.btnReminderNone)
+
+        binding.toggleReminderMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            TransitionManager.beginDelayedTransition(binding.cardReminders, AutoTransition())
+            when (checkedId) {
+                R.id.btnReminderNone -> {
+                    binding.tvCycleInfo.isVisible = false
+                    binding.layoutScheduledSettings.isVisible = false
+                }
+                R.id.btnReminderCycle -> {
+                    binding.tvCycleInfo.isVisible = true
+                    binding.layoutScheduledSettings.isVisible = false
+                    requestNotifPermissionIfNeeded()
+                }
+                R.id.btnReminderScheduled -> {
+                    binding.tvCycleInfo.isVisible = false
+                    binding.layoutScheduledSettings.isVisible = true
+                    requestNotifPermissionIfNeeded()
+                    requestExactAlarmIfNeeded()
+                }
+            }
+        }
+
+        binding.btnWaterTime.setOnClickListener {
+            TimePickerDialog(requireContext(), { _, h, m ->
+                waterTimeHour = h; waterTimeMinute = m
+                binding.btnWaterTime.text = formatTime(h, m)
+            }, waterTimeHour, waterTimeMinute, false).show()
+        }
+
+        binding.btnFertTime.setOnClickListener {
+            TimePickerDialog(requireContext(), { _, h, m ->
+                fertTimeHour = h; fertTimeMinute = m
+                binding.btnFertTime.text = formatTime(h, m)
+            }, fertTimeHour, fertTimeMinute, false).show()
+        }
+    }
+
+    private fun requestNotifPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // On Android 12 (API 31-32), SCHEDULE_EXACT_ALARM can be revoked by the user.
+    // On API 33+, USE_EXACT_ALARM is auto-granted so this prompt never shows.
+    private fun requestExactAlarmIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val am = requireContext().getSystemService(AlarmManager::class.java)
+        if (!am.canScheduleExactAlarms()) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Allow Exact Alarms")
+                .setMessage("To deliver scheduled plant reminders at the exact time you choose, FloraVault needs permission to schedule exact alarms. Tap 'Open Settings' and enable 'Alarms & Reminders'.")
+                .setPositiveButton("Open Settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.fromParts("package", requireContext().packageName, null)
+                    })
+                }
+                .setNegativeButton("Not Now", null)
+                .show()
+        }
+    }
+
+    private fun formatTime(hour: Int, minute: Int): String {
+        val amPm = if (hour < 12) "AM" else "PM"
+        val h = if (hour == 0) 12 else if (hour > 12) hour - 12 else hour
+        return "%d:%02d %s".format(h, minute, amPm)
+    }
+
+    private fun getReminderMode(): String = when (binding.toggleReminderMode.checkedButtonId) {
+        R.id.btnReminderCycle -> "CYCLE"
+        R.id.btnReminderScheduled -> "TIME_BASED"
+        else -> "NONE"
+    }
+
+    private fun getCheckedDays(chipGroup: ChipGroup): String {
+        val dayIds = listOf(
+            R.id.chipWaterMon to 1, R.id.chipWaterTue to 2, R.id.chipWaterWed to 3,
+            R.id.chipWaterThu to 4, R.id.chipWaterFri to 5,
+            R.id.chipWaterSat to 6, R.id.chipWaterSun to 7
+        ) + listOf(
+            R.id.chipFertMon to 1, R.id.chipFertTue to 2, R.id.chipFertWed to 3,
+            R.id.chipFertThu to 4, R.id.chipFertFri to 5,
+            R.id.chipFertSat to 6, R.id.chipFertSun to 7
+        )
+        return chipGroup.checkedChipIds.mapNotNull { chipId ->
+            dayIds.firstOrNull { it.first == chipId }?.second
+        }.sorted().joinToString(",")
+    }
+
+    private fun populateReminderFields(plant: Plant) {
+        when (plant.reminderMode) {
+            "CYCLE" -> binding.toggleReminderMode.check(R.id.btnReminderCycle)
+            "TIME_BASED" -> binding.toggleReminderMode.check(R.id.btnReminderScheduled)
+            else -> binding.toggleReminderMode.check(R.id.btnReminderNone)
+        }
+
+        waterTimeHour = plant.waterReminderTimeHour
+        waterTimeMinute = plant.waterReminderTimeMinute
+        fertTimeHour = plant.fertilizeReminderTimeHour
+        fertTimeMinute = plant.fertilizeReminderTimeMinute
+
+        binding.btnWaterTime.text = formatTime(waterTimeHour, waterTimeMinute)
+        binding.btnFertTime.text = formatTime(fertTimeHour, fertTimeMinute)
+
+        // Restore selected day chips from stored days string
+        restoreDayChips(plant.waterReminderDays, isWater = true)
+        restoreDayChips(plant.fertilizeReminderDays, isWater = false)
+    }
+
+    private fun restoreDayChips(daysStr: String, isWater: Boolean) {
+        if (daysStr.isBlank()) return
+        val days = daysStr.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+        val chipMap = if (isWater) mapOf(
+            1 to R.id.chipWaterMon, 2 to R.id.chipWaterTue, 3 to R.id.chipWaterWed,
+            4 to R.id.chipWaterThu, 5 to R.id.chipWaterFri,
+            6 to R.id.chipWaterSat, 7 to R.id.chipWaterSun
+        ) else mapOf(
+            1 to R.id.chipFertMon, 2 to R.id.chipFertTue, 3 to R.id.chipFertWed,
+            4 to R.id.chipFertThu, 5 to R.id.chipFertFri,
+            6 to R.id.chipFertSat, 7 to R.id.chipFertSun
+        )
+        days.forEach { day -> chipMap[day]?.let { binding.root.findViewById<com.google.android.material.chip.Chip>(it)?.isChecked = true } }
+    }
+
+    // ── Steppers ──────────────────────────────────────────────────────────────
 
     private fun setupSteppers() {
         updateWateringLabel()
@@ -136,6 +297,10 @@ class AddPlantFragment : Fragment() {
         binding.switchFertilizing.setOnCheckedChangeListener { _, checked ->
             TransitionManager.beginDelayedTransition(binding.cardCareSchedule, AutoTransition())
             binding.layoutFertilizingInterval.isVisible = checked
+            // Also show/hide fertilize reminder section when in Scheduled mode
+            if (binding.toggleReminderMode.checkedButtonId == R.id.btnReminderScheduled) {
+                binding.layoutFertReminder.isVisible = checked
+            }
         }
     }
 
@@ -146,10 +311,11 @@ class AddPlantFragment : Fragment() {
             binding.layoutNotesContent.isVisible = notesExpanded
             binding.ivNotesArrow.animate()
                 .rotation(if (notesExpanded) 90f else 0f)
-                .setDuration(250)
-                .start()
+                .setDuration(250).start()
         }
     }
+
+    // ── Edit mode ─────────────────────────────────────────────────────────────
 
     private fun enterEditMode(plantId: Int) {
         binding.toolbar.title = "Edit Plant"
@@ -159,12 +325,12 @@ class AddPlantFragment : Fragment() {
             editingPlant = plant
             existingPhotoUri = plant.photoUri
             populateEditFields(plant)
-            // Apply any pending scan result that arrived before plant loaded
             applyPendingScanResult()
         }
     }
 
     private fun populateEditFields(plant: Plant) {
+        binding.etNickname.setText(plant.nickname ?: "")
         binding.etPlantName.setText(plant.name)
         binding.etSpecies.setText(plant.species)
         binding.etNotes.setText(plant.notes)
@@ -197,15 +363,16 @@ class AddPlantFragment : Fragment() {
             binding.ivNotesArrow.rotation = 90f
         }
 
-        if (plant.photoUri.isNotBlank()) {
-            loadPhotoFromUri(plant.photoUri)
-        }
+        if (plant.photoUri.isNotBlank()) loadPhotoFromUri(plant.photoUri)
+
+        populateReminderFields(plant)
     }
+
+    // ── Scan result ───────────────────────────────────────────────────────────
 
     private fun applyPendingScanResult() {
         val bundle = pendingScanResult ?: return
         val plantId = arguments?.getInt(ARG_PLANT_ID, -1) ?: -1
-        // In edit mode, wait until the existing plant data has loaded before overwriting
         if (plantId > 0 && editingPlant == null) return
         pendingScanResult = null
 
@@ -213,16 +380,13 @@ class AddPlantFragment : Fragment() {
         val species = bundle.getString(ARG_PREFILL_SPECIES)?.takeIf { it.isNotBlank() }
         val photoPath = bundle.getString(ARG_PREFILL_PHOTO_PATH)?.takeIf { it.isNotBlank() }
 
+        // Nickname intentionally left blank — user fills it themselves
         name?.let { binding.etPlantName.setText(it) }
         species?.let { binding.etSpecies.setText(it) }
-        photoPath?.let {
-            selectedPhotoUri = null
-            existingPhotoUri = it
-            loadPhotoFromUri(it)
-        }
+        photoPath?.let { selectedPhotoUri = null; existingPhotoUri = it; loadPhotoFromUri(it) }
         if (name != null || species != null) {
             binding.cardScanBanner.isVisible = true
-            binding.tvScanBannerName.text = name ?: species ?: ""
+            binding.tvScanBannerName.text = "🔍 Identified as ${species ?: name} — customize below"
         }
     }
 
@@ -231,26 +395,22 @@ class AddPlantFragment : Fragment() {
         val species = arguments?.getString(ARG_PREFILL_SPECIES)?.takeIf { it.isNotBlank() }
         val photoPath = arguments?.getString(ARG_PREFILL_PHOTO_PATH)?.takeIf { it.isNotBlank() }
 
+        // Nickname intentionally left blank — user fills it themselves
         name?.let { binding.etPlantName.setText(it) }
         species?.let { binding.etSpecies.setText(it) }
-
-        if (photoPath != null) {
-            existingPhotoUri = photoPath
-            loadPhotoFromUri(photoPath)
-        }
-
+        if (photoPath != null) { existingPhotoUri = photoPath; loadPhotoFromUri(photoPath) }
         if (name != null || species != null) {
             binding.cardScanBanner.isVisible = true
-            binding.tvScanBannerName.text = name ?: species ?: ""
+            binding.tvScanBannerName.text = "🔍 Identified as ${species ?: name} — customize below"
         }
     }
+
+    // ── Photo ─────────────────────────────────────────────────────────────────
 
     private fun showPhotoSourceDialog() {
         val hasPhoto = selectedPhotoUri != null || existingPhotoUri.isNotBlank()
         val options = buildList {
-            add("Take Photo")
-            add("Choose from Gallery")
-            add("Scan & Identify Plant")
+            add("Take Photo"); add("Choose from Gallery"); add("Scan & Identify Plant")
             if (hasPhoto) add("Edit Photo")
         }.toTypedArray()
 
@@ -263,20 +423,16 @@ class AddPlantFragment : Fragment() {
                     "Scan & Identify Plant" -> navigateToScanner()
                     "Edit Photo" -> openPhotoEditor()
                 }
-            }
-            .show()
+            }.show()
     }
 
     private fun navigateToScanner() {
         val plantId = arguments?.getInt(ARG_PLANT_ID, -1) ?: -1
         if (plantId > 0) {
-            // Edit mode: keep AddPlant on the back stack so scan result returns here
-            val bundle = Bundle().apply {
+            findNavController().navigate(R.id.action_add_plant_to_scanner_keepback, Bundle().apply {
                 putBoolean(PlantIdentificationResultFragment.ARG_RETURN_TO_CALLER, true)
-            }
-            findNavController().navigate(R.id.action_add_plant_to_scanner_keepback, bundle)
+            })
         } else {
-            // New plant: pop AddPlant and create a fresh one with scan prefill
             findNavController().navigate(R.id.action_add_plant_to_scanner)
         }
     }
@@ -287,60 +443,39 @@ class AddPlantFragment : Fragment() {
             existingPhotoUri.isNotBlank() -> existingPhotoUri
             else -> return
         }
-        // BitmapFactory.decodeFile can't handle content:// URIs — copy to a temp file first
-        val sourcePath: String? = if (rawPath.startsWith("content://")) {
-            resolveUriToFilePath(Uri.parse(rawPath))
-        } else {
-            rawPath
-        }
+        val sourcePath = if (rawPath.startsWith("content://")) resolveUriToFilePath(Uri.parse(rawPath)) else rawPath
         if (sourcePath.isNullOrBlank()) return
-
-        val bundle = Bundle().apply {
+        findNavController().navigate(R.id.action_add_plant_to_photo_editor, Bundle().apply {
             putString(PhotoEditorFragment.ARG_IMAGE_PATH, sourcePath)
-        }
-        findNavController().navigate(R.id.action_add_plant_to_photo_editor, bundle)
+        })
     }
 
     private fun resolveUriToFilePath(uri: Uri): String? {
         if (uri.scheme != "content") return uri.path
         return try {
             val tmp = File(requireContext().cacheDir, "edit_src_${System.currentTimeMillis()}.jpg")
-            requireContext().contentResolver.openInputStream(uri)?.use { input ->
-                tmp.outputStream().use { input.copyTo(it) }
-            }
+            requireContext().contentResolver.openInputStream(uri)?.use { it.copyTo(tmp.outputStream()) }
             tmp.absolutePath
-        } catch (e: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
     }
 
     private fun checkCameraPermissionAndLaunch() {
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
-            == PackageManager.PERMISSION_GRANTED
-        ) {
-            launchCamera()
-        } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
+            == PackageManager.PERMISSION_GRANTED) launchCamera()
+        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
     private fun launchCamera() {
         val photoFile = createImageFile() ?: return
         cameraImageUri = androidx.core.content.FileProvider.getUriForFile(
-            requireContext(),
-            "${requireContext().packageName}.provider",
-            photoFile
-        )
+            requireContext(), "${requireContext().packageName}.provider", photoFile)
         cameraLauncher.launch(cameraImageUri)
     }
 
     private fun createImageFile(): File? = try {
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val storageDir = requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        File.createTempFile("PLANT_${timestamp}_", ".jpg", storageDir)
-    } catch (e: IOException) {
-        null
-    }
+        val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        File.createTempFile("PLANT_${ts}_", ".jpg", requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES))
+    } catch (_: IOException) { null }
 
     private fun loadPhoto(uri: Uri) {
         selectedPhotoUri = uri
@@ -353,34 +488,33 @@ class AddPlantFragment : Fragment() {
         binding.layoutPhotoPlaceholder.isVisible = false
         binding.ivPlantPhoto.isVisible = true
         Glide.with(this)
-            .load(
-                if (uriString.startsWith("content://")) Uri.parse(uriString)
-                else File(uriString)
-            )
-            .centerCrop()
-            .into(binding.ivPlantPhoto)
+            .load(if (uriString.startsWith("content://")) Uri.parse(uriString) else File(uriString))
+            .centerCrop().into(binding.ivPlantPhoto)
     }
 
+    // ── Save ──────────────────────────────────────────────────────────────────
+
     private fun getSizeGoal(): String = when (binding.chipGroupSizeGoal.checkedChipId) {
-        R.id.chipSizeGrow -> "Grow"
-        R.id.chipSizeTrim -> "Trim back"
-        else -> "Maintain"
+        R.id.chipSizeGrow -> "Grow"; R.id.chipSizeTrim -> "Trim back"; else -> "Maintain"
     }
 
     private fun getLightRequirement(): String = when (binding.chipGroupLight.checkedChipId) {
-        R.id.chipLightFull -> "Full sun"
-        R.id.chipLightShade -> "Shade"
-        else -> "Partial shade"
+        R.id.chipLightFull -> "Full sun"; R.id.chipLightShade -> "Shade"; else -> "Partial shade"
     }
 
     private fun savePlant() {
         val name = binding.etPlantName.text?.toString()?.trim().takeIf { !it.isNullOrBlank() } ?: "Nameless"
+        val nickname = binding.etNickname.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
         val photoUri = selectedPhotoUri?.toString() ?: existingPhotoUri
         val fertInterval = if (binding.switchFertilizing.isChecked) fertilizingDays else 0
+        val reminderMode = getReminderMode()
+        val waterDays = getCheckedDays(binding.chipGroupWaterDays)
+        val fertDays = getCheckedDays(binding.chipGroupFertDays)
 
         val existing = editingPlant
         if (existing != null) {
             val updated = existing.copy(
+                nickname = nickname,
                 name = name,
                 species = binding.etSpecies.text?.toString()?.trim().orEmpty(),
                 photoUri = photoUri,
@@ -388,11 +522,22 @@ class AddPlantFragment : Fragment() {
                 fertilizingIntervalDays = fertInterval,
                 sizeGoal = getSizeGoal(),
                 lightRequirement = getLightRequirement(),
-                notes = binding.etNotes.text?.toString()?.trim().orEmpty()
+                notes = binding.etNotes.text?.toString()?.trim().orEmpty(),
+                reminderMode = reminderMode,
+                waterReminderTimeHour = waterTimeHour,
+                waterReminderTimeMinute = waterTimeMinute,
+                waterReminderDays = waterDays,
+                fertilizeReminderTimeHour = fertTimeHour,
+                fertilizeReminderTimeMinute = fertTimeMinute,
+                fertilizeReminderDays = fertDays
             )
             viewModel.updatePlant(updated)
+            lifecycleScope.launch {
+                ReminderScheduler.schedulePlantReminders(requireContext(), updated)
+            }
         } else {
             val plant = Plant(
+                nickname = nickname,
                 name = name,
                 species = binding.etSpecies.text?.toString()?.trim().orEmpty(),
                 photoUri = photoUri,
@@ -400,12 +545,19 @@ class AddPlantFragment : Fragment() {
                 fertilizingIntervalDays = fertInterval,
                 sizeGoal = getSizeGoal(),
                 lightRequirement = getLightRequirement(),
-                notes = binding.etNotes.text?.toString()?.trim().orEmpty()
+                notes = binding.etNotes.text?.toString()?.trim().orEmpty(),
+                reminderMode = reminderMode,
+                waterReminderTimeHour = waterTimeHour,
+                waterReminderTimeMinute = waterTimeMinute,
+                waterReminderDays = waterDays,
+                fertilizeReminderTimeHour = fertTimeHour,
+                fertilizeReminderTimeMinute = fertTimeMinute,
+                fertilizeReminderDays = fertDays
             )
-            viewModel.insertPlant(plant)
+            viewModel.insertPlant(plant) // triggers lastInsertedPlant → schedules reminder
         }
 
-        binding.btnSavePlant.text = "Saved! ✓"
+        binding.btnSavePlant.setText(R.string.btn_saved)
         binding.btnSavePlant.isEnabled = false
         binding.root.postDelayed({ findNavController().navigateUp() }, 600)
     }

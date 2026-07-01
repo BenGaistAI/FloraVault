@@ -94,9 +94,15 @@ class PlantIdentificationResultFragment : Fragment() {
 
     private fun bindTopResult(result: PlantResult) {
         val confidence = (result.score * 100).toInt()
-        binding.tvTopCommonName.text = result.species.commonNames.firstOrNull()
-            ?: result.species.scientificName.ifBlank { "Unknown plant" }
+        val commonName = result.species.commonNames.firstOrNull()
+        val extraCount = result.species.commonNames.size - 1
+        binding.tvTopCommonName.text = when {
+            commonName == null -> "No common name available"
+            extraCount > 0 -> "🌿 $commonName  +$extraCount more"
+            else -> "🌿 $commonName"
+        }
         binding.tvTopScientificName.text = result.species.scientificName
+        binding.tvTopScientificName.setTypeface(binding.tvTopScientificName.typeface, android.graphics.Typeface.BOLD_ITALIC)
 
         val familyGenus = buildString {
             if (result.species.family.name.isNotEmpty()) append("Family: ${result.species.family.name}")
@@ -120,7 +126,7 @@ class PlantIdentificationResultFragment : Fragment() {
             ContextCompat.getColor(requireContext(), colorRes)
         )
 
-        binding.cardLowConfidence.isVisible = confidence < 30
+        binding.cardLowConfidence.isVisible = confidence < 20
     }
 
     private fun setupOtherResults(response: PlantNetResponse) {
@@ -144,10 +150,16 @@ class PlantIdentificationResultFragment : Fragment() {
                 false
             ) as MaterialCardView
 
-            card.findViewById<TextView>(R.id.tvOtherCommonName).text =
-                result.species.commonNames.firstOrNull() ?: result.species.scientificName
-            card.findViewById<TextView>(R.id.tvOtherScientificName).text =
-                result.species.scientificName
+            val cn = result.species.commonNames.firstOrNull()
+            val extras = result.species.commonNames.size - 1
+            card.findViewById<TextView>(R.id.tvOtherCommonName).text = when {
+                cn == null -> "No common name available"
+                extras > 0 -> "🌿 $cn  +$extras more"
+                else -> "🌿 $cn"
+            }
+            val sciView = card.findViewById<TextView>(R.id.tvOtherScientificName)
+            sciView.text = result.species.scientificName
+            sciView.setTypeface(sciView.typeface, android.graphics.Typeface.BOLD_ITALIC)
             card.findViewById<TextView>(R.id.tvOtherScore).text =
                 "${(result.score * 100).toInt()}%"
 
@@ -188,7 +200,8 @@ class PlantIdentificationResultFragment : Fragment() {
             binding.btnAddToGarden.setOnClickListener {
                 val result = selectedResult
                 val scanBundle = Bundle().apply {
-                    putString(ARG_PREFILL_NAME, result?.species?.commonNames?.firstOrNull() ?: "")
+                    putString(ARG_PREFILL_NAME, result?.species?.commonNames?.firstOrNull()
+                        ?: result?.species?.scientificName ?: "")
                     putString(ARG_PREFILL_SPECIES, result?.species?.scientificName ?: "")
                     putString(ARG_PREFILL_PHOTO_PATH, arguments?.getString(ARG_IMAGE_PATH) ?: "")
                 }
@@ -203,7 +216,8 @@ class PlantIdentificationResultFragment : Fragment() {
             binding.btnAddToGarden.setOnClickListener {
                 val result = selectedResult
                 val bundle = Bundle().apply {
-                    putString(ARG_PREFILL_NAME, result?.species?.commonNames?.firstOrNull() ?: "")
+                    putString(ARG_PREFILL_NAME, result?.species?.commonNames?.firstOrNull()
+                        ?: result?.species?.scientificName ?: "")
                     putString(ARG_PREFILL_SPECIES, result?.species?.scientificName ?: "")
                     putString(ARG_PREFILL_PHOTO_PATH, arguments?.getString(ARG_IMAGE_PATH) ?: "")
                 }

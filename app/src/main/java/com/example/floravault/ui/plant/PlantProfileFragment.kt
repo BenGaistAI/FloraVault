@@ -13,7 +13,10 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.floravault.R
+import com.example.floravault.data.local.LogEntry
 import com.example.floravault.data.local.Plant
+import com.example.floravault.data.local.displayName
+import com.example.floravault.data.local.displaySubtitle
 import com.example.floravault.databinding.FragmentPlantProfileBinding
 import com.example.floravault.ui.home.HomeViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -78,6 +81,8 @@ class PlantProfileFragment : Fragment() {
                 1 -> "1 activity recorded"
                 else -> "${logs.size} activities recorded"
             }
+            val lastCheck = logs.firstOrNull { it.action.startsWith("Health Check:") }
+            bindLastHealthCheck(lastCheck)
         }
 
         viewModel.geminiState.observe(viewLifecycleOwner) { state ->
@@ -134,14 +139,17 @@ class PlantProfileFragment : Fragment() {
             val bundle = Bundle().apply { putInt("plantId", viewModel.plantId) }
             findNavController().navigate(R.id.action_profile_to_disease_detector, bundle)
         }
+
+        binding.btnViewHealthHistory.setOnClickListener { showHealthHistoryDialog() }
     }
 
     // ── Data binding helpers ─────────────────────────────────────────────────
 
     private fun bindPlantHeader(plant: Plant) {
-        binding.tvPlantName.text = plant.name
-        binding.tvSpeciesName.text = plant.species
-        binding.tvSpeciesName.isVisible = plant.species.isNotBlank()
+        binding.toolbar.title = plant.displayName()
+        binding.tvPlantName.text = plant.displayName()
+        binding.tvSpeciesName.text = plant.displaySubtitle()
+        binding.tvSpeciesName.isVisible = plant.displaySubtitle().isNotBlank()
 
         if (plant.photoUri.isNotBlank()) {
             Glide.with(this)
@@ -188,7 +196,8 @@ class PlantProfileFragment : Fragment() {
     }
 
     private fun bindPlantInfo(plant: Plant) {
-        binding.tvInfoSpecies.text = "🌿 Species: ${plant.species.ifBlank { "Unknown" }}"
+        binding.tvInfoCommonName.text = "🌿 Common Name: ${plant.name.ifBlank { "Unknown" }}"
+        binding.tvInfoScientificName.text = "🔬 Scientific Name: ${plant.species.ifBlank { "Unknown" }}"
         binding.tvInfoLight.text = "☀️ Light: ${plant.lightRequirement}"
         binding.tvInfoGoal.text = "📏 Goal: ${plant.sizeGoal}"
         binding.tvInfoAdded.text = "📅 Added: ${formatDate(plant.dateAdded)}"
@@ -218,7 +227,7 @@ class PlantProfileFragment : Fragment() {
     }
 
     private fun showDeleteDialog() {
-        val name = viewModel.plant.value?.name ?: "this plant"
+        val name = viewModel.plant.value?.displayName() ?: "this plant"
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Delete $name?")
             .setMessage("This will permanently remove $name from your garden.")
@@ -260,6 +269,55 @@ class PlantProfileFragment : Fragment() {
 
     private fun formatDate(millis: Long): String =
         SimpleDateFormat("MMM d, yyyy", Locale.US).format(Date(millis))
+
+    private fun bindLastHealthCheck(entry: LogEntry?) {
+        if (entry == null) {
+            binding.tvNoHealthHistory.isVisible = true
+            binding.layoutLastHealthCheck.isVisible = false
+            binding.btnViewHealthHistory.isVisible = false
+            return
+        }
+        binding.tvNoHealthHistory.isVisible = false
+        binding.layoutLastHealthCheck.isVisible = true
+        binding.btnViewHealthHistory.isVisible = true
+
+        val status = entry.action.removePrefix("Health Check: ")
+        binding.tvLastHealthDate.text = "Last checked: ${formatDate(entry.timestamp)}"
+        binding.tvLastHealthSummary.text = when (status) {
+            "Healthy" -> "No issues detected"
+            "Unknown" -> "Analysis result unclear"
+            else -> "Status: $status"
+        }
+        val (bgColor, label) = when (status) {
+            "Healthy" -> Pair(R.color.green_500, "✅ Healthy")
+            "Fair" -> Pair(R.color.orange_500, "⚠️ Fair")
+            "Poor" -> Pair(R.color.red_500, "🔴 Poor")
+            "Critical" -> Pair(R.color.red_500, "🚨 Critical")
+            else -> Pair(R.color.green_700, status)
+        }
+        binding.chipLastHealthStatus.text = label
+        binding.chipLastHealthStatus.chipBackgroundColor =
+            ContextCompat.getColorStateList(requireContext(), bgColor)
+        binding.chipLastHealthStatus.setTextColor(
+            ContextCompat.getColor(requireContext(), android.R.color.white)
+        )
+    }
+
+    private fun showHealthHistoryDialog() {
+        val healthLogs = viewModel.logs.value
+            ?.filter { it.action.startsWith("Health Check:") }
+            ?: return
+        if (healthLogs.isEmpty()) return
+        val items = healthLogs.map { entry ->
+            val status = entry.action.removePrefix("Health Check: ")
+            "${formatDate(entry.timestamp)} — $status"
+        }.toTypedArray()
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Health Check History")
+            .setItems(items, null)
+            .setPositiveButton("Close", null)
+            .show()
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()

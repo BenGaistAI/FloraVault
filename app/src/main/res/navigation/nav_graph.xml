@@ -19,7 +19,7 @@
             app:popUpToInclusive="true" />
         <action
             android:id="@+id/action_splash_to_home"
-            app:destination="@id/homeFragment"
+            app:destination="@id/mainPagerFragment"
             app:popUpTo="@id/splashFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -44,7 +44,7 @@
             app:destination="@id/registerFragment" />
         <action
             android:id="@+id/action_login_to_home"
-            app:destination="@id/homeFragment"
+            app:destination="@id/mainPagerFragment"
             app:popUpTo="@id/nav_graph"
             app:popUpToInclusive="true" />
     </fragment>
@@ -56,12 +56,22 @@
         tools:layout="@layout/fragment_register">
         <action
             android:id="@+id/action_register_to_home"
-            app:destination="@id/homeFragment"
+            app:destination="@id/mainPagerFragment"
             app:popUpTo="@id/nav_graph"
             app:popUpToInclusive="true" />
     </fragment>
 
-    <!-- ── Main (bottom nav) destinations ────────────────────────── -->
+    <!-- ── Main pager (ViewPager2 host) ──────────────────────────── -->
+
+    <fragment
+        android:id="@+id/mainPagerFragment"
+        android:name="com.example.floravault.ui.main.MainPagerFragment"
+        android:label="Home"
+        tools:layout="@layout/fragment_main_pager" />
+
+    <!-- ── Child fragments hosted in ViewPager2 (not NavController destinations) -->
+
+
 
     <fragment
         android:id="@+id/homeFragment"
@@ -86,6 +96,9 @@
         <action
             android:id="@+id/action_home_to_add_plant"
             app:destination="@id/addPlantFragment" />
+        <action
+            android:id="@+id/action_home_to_health_check"
+            app:destination="@id/diseaseDetectorFragment" />
     </fragment>
 
     <fragment
@@ -169,7 +182,29 @@
         android:id="@+id/diseaseDetectorFragment"
         android:name="com.example.floravault.ui.disease.DiseaseDetectorFragment"
         android:label="Disease Detector"
-        tools:layout="@layout/fragment_disease_detector" />
+        tools:layout="@layout/fragment_disease_detector">
+        <argument
+            android:name="plantId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <action
+            android:id="@+id/action_disease_to_result"
+            app:destination="@id/healthCheckResultFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/healthCheckResultFragment"
+        android:name="com.example.floravault.ui.disease.HealthCheckResultFragment"
+        android:label="Health Check Result"
+        tools:layout="@layout/fragment_health_check_result">
+        <argument
+            android:name="resultJson"
+            app:argType="string"
+            android:defaultValue="" />
+        <action
+            android:id="@+id/action_result_to_disease_detector"
+            app:destination="@id/diseaseDetectorFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/spaceAnalyzerFragment"
@@ -206,5 +241,11 @@
         android:name="com.example.floravault.ui.nearby.FindNearbyFragment"
         android:label="Find Nearby Stores"
         tools:layout="@layout/fragment_find_nearby" />
+
+    <fragment
+        android:id="@+id/groupSettingsFragment"
+        android:name="com.example.floravault.ui.home.GroupSettingsFragment"
+        android:label="Group Settings"
+        tools:layout="@layout/fragment_group_settings" />
 
 </navigation>

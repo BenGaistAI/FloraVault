@@ -18,4 +18,19 @@
     <string name="btn_create_account">Create Account</string>
     <string name="register_signin_link">Already have an account? Sign In</string>
     <string name="btn_back">Back</string>
+    <string name="btn_saved">Saved! ✓</string>
+
+    <!-- Daily plant tips (7 entries, cycled by day-of-week) -->
+    <string-array name="daily_plant_tips">
+        <item>Water your plants in the morning — it gives leaves time to dry and reduces the risk of fungal diseases.</item>
+        <item>Check the soil before watering. Push your finger 2 cm deep; if it\'s still moist, wait another day.</item>
+        <item>Wipe dust off large-leafed plants like Monstera or Fiddle-Leaf Fig — clean leaves absorb more light.</item>
+        <item>Rotate your potted plants a quarter turn every week so all sides get equal sunlight and grow evenly.</item>
+        <item>Most houseplants prefer humidity between 40–60%. A pebble tray with water under the pot helps in dry climates.</item>
+        <item>Yellow leaves often mean overwatering, while brown crispy tips usually signal underwatering or low humidity.</item>
+        <item>Repot your plants every 1–2 years or when roots start peeking out of the drainage holes.</item>
+        <item>A light dose of balanced fertiliser every 2–4 weeks during spring and summer encourages healthy growth.</item>
+        <item>Grouping plants together naturally raises humidity through transpiration — great for tropical varieties.</item>
+        <item>Pruning dead or yellowing leaves redirects the plant\'s energy to healthy new growth.</item>
+    </string-array>
 </resources>

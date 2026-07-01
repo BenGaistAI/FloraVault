@@ -106,6 +106,9 @@ dependencies {
     // Gemini AI
     implementation(libs.generativeai)
 
+    // WorkManager
+    implementation(libs.androidx.work.runtime)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

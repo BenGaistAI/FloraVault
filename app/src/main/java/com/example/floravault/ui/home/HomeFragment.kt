@@ -29,7 +29,7 @@ class HomeFragment : Fragment() {
                 viewModel.toggleSelection(plant.id)
             } else {
                 val bundle = Bundle().apply { putInt("plantId", plant.id) }
-                findNavController().navigate(R.id.action_home_to_plant_profile, bundle)
+                findNavController().navigate(R.id.plantProfileFragment, bundle)
             }
         },
         onPlantLongPress = { plant ->
@@ -60,17 +60,21 @@ class HomeFragment : Fragment() {
         setupBackPress()
 
         binding.fabAddPlant.setOnClickListener {
-            findNavController().navigate(R.id.action_home_to_add_plant)
+            findNavController().navigate(R.id.addPlantFragment)
         }
 
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_scan -> {
-                    findNavController().navigate(R.id.action_home_to_plant_scanner)
-                    true
-                }
                 R.id.action_sort -> {
                     showSortDialog()
+                    true
+                }
+                R.id.action_manage_plants -> {
+                    viewModel.enterSelectionMode()
+                    true
+                }
+                R.id.action_manage_groups -> {
+                    showManageGroupsDialog()
                     true
                 }
                 else -> false
@@ -100,6 +104,10 @@ class HomeFragment : Fragment() {
             binding.tvSelectionCount.text = "${selectedIds.size} selected"
         }
 
+        viewModel.selectedGroupId.observe(viewLifecycleOwner) { groupId ->
+            binding.btnManageGroup.visibility = if (groupId != null) View.VISIBLE else View.GONE
+        }
+
         viewModel.currentSortOrder.observe(viewLifecycleOwner) { order ->
             updateSortIconTint(order != SortOrder.DATE_DESC)
         }
@@ -108,6 +116,15 @@ class HomeFragment : Fragment() {
     private fun setupSelectionToolbar() {
         binding.btnCancelSelection.setOnClickListener { viewModel.clearSelection() }
         binding.btnSelectAll.setOnClickListener { viewModel.selectAll() }
+        binding.btnManageGroup.setOnClickListener {
+            val groupId = viewModel.selectedGroupId.value ?: return@setOnClickListener
+            viewModel.clearSelection()
+            findNavController().navigate(
+                R.id.groupSettingsFragment,
+                Bundle().apply { putLong("groupId", groupId) }
+            )
+
+        }
     }
 
     private fun setupBottomActionBar() {
@@ -143,9 +160,29 @@ class HomeFragment : Fragment() {
     }
 
     private fun showCreateGroupThenAssign() {
-        CreateGroupDialogFragment.show(childFragmentManager) { name, colorHex ->
-            viewModel.createGroupAndAssignSelected(name, colorHex)
+        CreateGroupDialogFragment.show(childFragmentManager) { name, colorHex, symbol ->
+            viewModel.createGroupAndAssignSelected(name, colorHex, symbol)
         }
+    }
+
+    private fun showManageGroupsDialog() {
+        val groups = viewModel.allGroups.value ?: emptyList()
+        if (groups.isEmpty()) {
+            Snackbar.make(binding.root, "No groups yet — create one by selecting plants", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        val names = groups.map { it.name }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Manage Groups")
+            .setItems(names) { _, which ->
+                val group = groups[which]
+                findNavController().navigate(
+                    R.id.groupSettingsFragment,
+                    Bundle().apply { putLong("groupId", group.id) }
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun setupBackPress() {

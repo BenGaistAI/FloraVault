@@ -51,12 +51,13 @@ class PlantRepository(
 
     // ── Plant write operations ────────────────────────────────────────────────
 
-    suspend fun insertPlant(plant: Plant) {
-        val uid = auth.currentUser?.uid ?: return
+    suspend fun insertPlant(plant: Plant): Int {
+        val uid = auth.currentUser?.uid ?: return -1
         val withUser = plant.copy(userId = uid)
         val roomId = dao.insertPlant(withUser).toInt()
         val saved = withUser.copy(id = roomId)
         pushToFirebase(saved)
+        return roomId
     }
 
     suspend fun updatePlant(plant: Plant) {
@@ -109,11 +110,15 @@ class PlantRepository(
         logDao.deleteAllLogsForUser(uid)
     }
 
+    suspend fun getGroupById(id: Long): PlantGroup? = groupDao.getGroupById(id)
+
+    suspend fun getPlantsByGroup(groupId: Long): List<Plant> = dao.getPlantsByGroupSuspend(groupId)
+
     // ── Group write operations ────────────────────────────────────────────────
 
-    suspend fun insertGroup(name: String, colorHex: String): Long {
+    suspend fun insertGroup(name: String, colorHex: String, symbol: String = "CIRCLE"): Long {
         val uid = auth.currentUser?.uid ?: return -1L
-        val group = PlantGroup(name = name, colorHex = colorHex, userId = uid)
+        val group = PlantGroup(name = name, colorHex = colorHex, userId = uid, symbol = symbol)
         val id = groupDao.insertGroup(group)
         pushGroupToFirebase(group.copy(id = id))
         return id
@@ -180,7 +185,8 @@ class PlantRepository(
                     "name" to group.name,
                     "colorHex" to group.colorHex,
                     "userId" to group.userId,
-                    "createdAt" to group.createdAt
+                    "createdAt" to group.createdAt,
+                    "symbol" to group.symbol
                 )
             )
         }
@@ -236,7 +242,16 @@ class PlantRepository(
                 notes = child("notes").getValue(String::class.java) ?: "",
                 isHealthy = child("isHealthy").getValue(Boolean::class.java) ?: true,
                 geminiAdvice = child("geminiAdvice").getValue(String::class.java) ?: "",
-                groupId = (child("groupId").value as? Number)?.toLong()
+                groupId = (child("groupId").value as? Number)?.toLong(),
+                reminderMode = child("reminderMode").getValue(String::class.java) ?: "NONE",
+                waterReminderTimeHour = (child("waterReminderTimeHour").value as? Number)?.toInt() ?: 9,
+                waterReminderTimeMinute = (child("waterReminderTimeMinute").value as? Number)?.toInt() ?: 0,
+                waterReminderDays = child("waterReminderDays").getValue(String::class.java) ?: "",
+                fertilizeReminderTimeHour = (child("fertilizeReminderTimeHour").value as? Number)?.toInt() ?: 9,
+                fertilizeReminderTimeMinute = (child("fertilizeReminderTimeMinute").value as? Number)?.toInt() ?: 0,
+                fertilizeReminderDays = child("fertilizeReminderDays").getValue(String::class.java) ?: "",
+                snoozedUntil = (child("snoozedUntil").value as? Number)?.toLong() ?: 0L,
+                nickname = child("nickname").getValue(String::class.java)?.takeIf { it.isNotBlank() }
             )
         } catch (_: Exception) {
             null
@@ -254,7 +269,8 @@ class PlantRepository(
                 colorHex = child("colorHex").getValue(String::class.java) ?: "#4CAF50",
                 userId = uid,
                 createdAt = (child("createdAt").value as? Number)?.toLong()
-                    ?: System.currentTimeMillis()
+                    ?: System.currentTimeMillis(),
+                symbol = child("symbol").getValue(String::class.java) ?: "CIRCLE"
             )
         } catch (_: Exception) {
             null
@@ -278,5 +294,14 @@ private fun Plant.toMap(): Map<String, Any?> = mapOf(
     "notes" to notes,
     "isHealthy" to isHealthy,
     "geminiAdvice" to geminiAdvice,
-    "groupId" to groupId
+    "groupId" to groupId,
+    "reminderMode" to reminderMode,
+    "waterReminderTimeHour" to waterReminderTimeHour,
+    "waterReminderTimeMinute" to waterReminderTimeMinute,
+    "waterReminderDays" to waterReminderDays,
+    "fertilizeReminderTimeHour" to fertilizeReminderTimeHour,
+    "fertilizeReminderTimeMinute" to fertilizeReminderTimeMinute,
+    "fertilizeReminderDays" to fertilizeReminderDays,
+    "snoozedUntil" to snoozedUntil,
+    "nickname" to nickname
 )

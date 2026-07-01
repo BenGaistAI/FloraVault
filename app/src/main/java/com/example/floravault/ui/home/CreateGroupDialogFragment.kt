@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
@@ -20,31 +21,31 @@ class CreateGroupDialogFragment : DialogFragment() {
     private val binding get() = _binding!!
 
     private var selectedColorHex = GROUP_COLORS[4] // default green
-    private var onGroupCreated: ((name: String, colorHex: String) -> Unit)? = null
+    private var selectedSymbol = "CIRCLE"
+    private var onGroupCreated: ((name: String, colorHex: String, symbol: String) -> Unit)? = null
 
-    // Use onCreateDialog only — do NOT override onCreateView, which would overwrite _binding
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         _binding = DialogCreateGroupBinding.inflate(layoutInflater)
         buildColorPicker()
+        buildSymbolPicker()
 
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle("Create Group")
             .setView(binding.root)
-            .setPositiveButton("Create", null) // null — we override in onStart to prevent auto-dismiss on error
+            .setPositiveButton("Create", null)
             .setNegativeButton("Cancel", null)
             .create()
     }
 
     override fun onStart() {
         super.onStart()
-        // Override positive button click here to control dismiss manually
         (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
             val name = binding.etGroupName.text?.toString()?.trim().orEmpty()
             if (name.isBlank()) {
                 binding.tilGroupName.error = "Enter a group name"
             } else {
                 binding.tilGroupName.error = null
-                onGroupCreated?.invoke(name, selectedColorHex)
+                onGroupCreated?.invoke(name, selectedColorHex, selectedSymbol)
                 dismiss()
             }
         }
@@ -94,6 +95,43 @@ class CreateGroupDialogFragment : DialogFragment() {
         }
     }
 
+    private fun buildSymbolPicker() {
+        val dp = resources.displayMetrics.density
+        val size = (36 * dp).toInt()
+        val margin = (10 * dp).toInt()
+
+        GROUP_SYMBOLS.forEach { (symbolKey, drawableRes) ->
+            val iv = ImageView(requireContext()).apply {
+                layoutParams = ViewGroup.MarginLayoutParams(size, size).apply {
+                    setMargins(margin, margin, margin, margin)
+                }
+                setImageResource(drawableRes)
+                applySymbolTint(this, symbolKey == selectedSymbol)
+                setOnClickListener {
+                    selectedSymbol = symbolKey
+                    refreshSymbolPicker()
+                }
+            }
+            binding.symbolPickerRow.addView(iv)
+        }
+    }
+
+    private fun refreshSymbolPicker() {
+        GROUP_SYMBOLS.forEachIndexed { i, (symbolKey, _) ->
+            val iv = binding.symbolPickerRow.getChildAt(i) as? ImageView ?: return@forEachIndexed
+            applySymbolTint(iv, symbolKey == selectedSymbol)
+        }
+    }
+
+    private fun applySymbolTint(iv: ImageView, isSelected: Boolean) {
+        iv.alpha = if (isSelected) 1f else 0.3f
+        iv.setColorFilter(
+            if (isSelected) ContextCompat.getColor(requireContext(), R.color.green_500)
+            else ContextCompat.getColor(requireContext(), android.R.color.darker_gray),
+            android.graphics.PorterDuff.Mode.SRC_IN
+        )
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -105,9 +143,17 @@ class CreateGroupDialogFragment : DialogFragment() {
             "#4CAF50", "#2196F3", "#FF9800", "#795548"
         )
 
+        val GROUP_SYMBOLS = listOf(
+            "CIRCLE" to R.drawable.ic_group_circle,
+            "STAR" to R.drawable.ic_group_star,
+            "HEART" to R.drawable.ic_group_heart,
+            "DIAMOND" to R.drawable.ic_group_diamond,
+            "LEAF" to R.drawable.ic_group_leaf
+        )
+
         fun show(
             fm: FragmentManager,
-            onGroupCreated: (name: String, colorHex: String) -> Unit
+            onGroupCreated: (name: String, colorHex: String, symbol: String) -> Unit
         ) {
             CreateGroupDialogFragment().apply {
                 setOnGroupCreatedListener(onGroupCreated)
@@ -115,7 +161,7 @@ class CreateGroupDialogFragment : DialogFragment() {
         }
     }
 
-    fun setOnGroupCreatedListener(listener: (name: String, colorHex: String) -> Unit) {
+    fun setOnGroupCreatedListener(listener: (name: String, colorHex: String, symbol: String) -> Unit) {
         onGroupCreated = listener
     }
 }

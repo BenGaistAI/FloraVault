@@ -76,7 +76,10 @@ A plant companion app for Android. Users can identify plants via camera, manage 
 ## Architecture
 
 - **Pattern:** MVVM — ViewModels own all business logic; Fragments and Activities are display-only
-- **Navigation:** Single-Activity with Fragment-based navigation via `NavController`
+- **Navigation:** Single-Activity with two-tier navigation:
+  - **Tier 1 (main tabs):** `MainPagerFragment` hosts a `ViewPager2` with 3 tabs — Marketplace (0), Garden/HomeFragment (1), Profile/SettingsFragment (2). This fragment is the post-auth `NavController` destination (`mainPagerFragment`). Tab state is synced via `TabViewModel` (activity-scoped).
+  - **Tier 2 (sub-screens):** All detail/feature screens (PlantProfile, Scanner, DiseaseDetector, etc.) are standard `NavController` destinations pushed on top of `mainPagerFragment`. Fragments inside the ViewPager2 navigate using destination IDs (e.g., `R.id.plantProfileFragment`) NOT action IDs, because the NavController's current destination is `mainPagerFragment`, not `homeFragment`.
+  - Bottom nav (Marketplace / Garden / Profile) stays in `activity_main.xml` and is synced with ViewPager2 via `TabViewModel`. It is hidden whenever the NavController leaves `mainPagerFragment`.
 - **Local DB:** Room (entities + DAOs); accessed only through the Repository layer
 - **Auth:** Firebase Authentication — Email/password and Google Sign-In
 - **Backend:** Firebase Realtime Database

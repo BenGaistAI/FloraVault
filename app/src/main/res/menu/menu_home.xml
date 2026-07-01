@@ -10,10 +10,13 @@
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/action_scan"
-        android:icon="@drawable/ic_camera"
-        android:title="Scan Plant"
-        android:contentDescription="Scan a plant"
-        app:showAsAction="always" />
+        android:id="@+id/action_manage_plants"
+        android:title="Manage Plants"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_manage_groups"
+        android:title="Manage Groups"
+        app:showAsAction="never" />
 
 </menu>

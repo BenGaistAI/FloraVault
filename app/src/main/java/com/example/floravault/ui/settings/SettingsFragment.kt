@@ -17,16 +17,23 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.floravault.R
 import com.example.floravault.databinding.FragmentSettingsBinding
+import com.example.floravault.notifications.ReminderScheduler
+import com.example.floravault.ui.home.HomeViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -37,6 +44,7 @@ class SettingsFragment : Fragment() {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private val viewModel: SettingsViewModel by viewModels()
+    private val homeViewModel: HomeViewModel by activityViewModels()
 
     private var cameraImageUri: Uri? = null
 
@@ -173,19 +181,99 @@ class SettingsFragment : Fragment() {
         binding.rowSignOut.setOnClickListener { showSignOutDialog() }
         binding.rowDeleteAccount.setOnClickListener { showDeleteAccountDialog() }
 
-        // Tapping anywhere on the row toggles the switch
-        binding.rowNotifications.setOnClickListener {
-            binding.switchNotifications.isChecked = !binding.switchNotifications.isChecked
+        binding.rowSnoozeDuration.setOnClickListener { showSnoozeDurationDialog() }
+
+        binding.rowGroupChecklist.setOnClickListener {
+            binding.switchGroupChecklist.isChecked = !binding.switchGroupChecklist.isChecked
         }
+
+        binding.rowManageGroups.setOnClickListener { showManageGroupsDialog() }
     }
 
     private fun setupNotificationsSwitch() {
-        val prefs = requireContext()
-            .getSharedPreferences("floravault_prefs", Context.MODE_PRIVATE)
-        binding.switchNotifications.isChecked = prefs.getBoolean("notifications_enabled", true)
+        val prefs = requireContext().getSharedPreferences("floravault_prefs", Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("notifications_enabled", true)
+
+        binding.switchNotifications.isChecked = enabled
+        applyNotifSubItemsState(enabled)
+
+        binding.rowNotifications.setOnClickListener {
+            binding.switchNotifications.isChecked = !binding.switchNotifications.isChecked
+        }
+
         binding.switchNotifications.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("notifications_enabled", checked).apply()
+            applyNotifSubItemsState(checked)
+            if (!checked) {
+                androidx.work.WorkManager.getInstance(requireContext()).cancelAllWork()
+            } else {
+                val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                if (uid != null) {
+                    CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                        ReminderScheduler.runStartupReminderAudit(requireContext(), uid)
+                    }
+                }
+            }
         }
+
+        val snoozeMinutes = prefs.getInt("snooze_duration_minutes", 30)
+        binding.tvSnoozeDurationValue.text = "$snoozeMinutes minutes"
+
+        binding.switchGroupChecklist.isChecked = prefs.getBoolean("group_checklist_mode", false)
+        binding.switchGroupChecklist.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("group_checklist_mode", checked).apply()
+        }
+    }
+
+    private fun applyNotifSubItemsState(enabled: Boolean) {
+        binding.layoutNotifSubItems.alpha = if (enabled) 1f else 0.4f
+        setViewAndChildrenEnabled(binding.layoutNotifSubItems, enabled)
+    }
+
+    private fun setViewAndChildrenEnabled(view: View, enabled: Boolean) {
+        view.isEnabled = enabled
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) setViewAndChildrenEnabled(view.getChildAt(i), enabled)
+        }
+    }
+
+    private fun showManageGroupsDialog() {
+        val groups = homeViewModel.allGroups.value ?: emptyList()
+        if (groups.isEmpty()) {
+            Snackbar.make(binding.root, "You have no groups yet. Create one from My Garden.", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        val names = groups.map { it.name }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Select Group")
+            .setItems(names) { _, which ->
+                val groupId = groups[which].id
+                findNavController().navigate(
+                    R.id.groupSettingsFragment,
+                    Bundle().apply { putLong("groupId", groupId) }
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showSnoozeDurationDialog() {
+        val prefs = requireContext().getSharedPreferences("floravault_prefs", Context.MODE_PRIVATE)
+        val current = prefs.getInt("snooze_duration_minutes", 30)
+        val values = listOf(5, 10, 15, 30, 45, 60, 90, 120)
+        val options = values.map { "$it minutes" }.toTypedArray()
+        val currentIndex = values.indexOf(current).takeIf { it >= 0 } ?: 3
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Snooze Duration")
+            .setSingleChoiceItems(options, currentIndex) { dialog, which ->
+                val chosen = values[which]
+                prefs.edit().putInt("snooze_duration_minutes", chosen).apply()
+                binding.tvSnoozeDurationValue.text = "$chosen minutes"
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ── Dialog helpers ────────────────────────────────────────────────────────

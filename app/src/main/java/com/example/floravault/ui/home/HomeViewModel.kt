@@ -12,7 +12,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.floravault.data.local.Plant
 import com.example.floravault.data.local.PlantDatabase
 import com.example.floravault.data.local.PlantGroup
+import com.example.floravault.data.local.displayName
 import com.example.floravault.data.repository.PlantRepository
+import com.example.floravault.notifications.ReminderScheduler
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
@@ -30,15 +32,12 @@ enum class SortOrder(val key: String, val label: String) {
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val auth = FirebaseAuth.getInstance()
-
     private val db = PlantDatabase.getInstance(application)
     val repository = PlantRepository(db.plantDao(), db.logEntryDao(), db.plantGroupDao())
-
     private val prefs = application.getSharedPreferences("floravault_prefs", Context.MODE_PRIVATE)
 
     private val _currentUid = MutableLiveData<String?>(auth.currentUser?.uid)
 
-    // Raw plant list from Room (unordered)
     val allPlants: LiveData<List<Plant>> = _currentUid.switchMap { uid ->
         if (uid != null) repository.getPlantsForUser(uid)
         else MutableLiveData(emptyList())
@@ -53,14 +52,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         groups.associateBy { it.id }
     }
 
-    // ── Sort state ────────────────────────────────────────────────────────────
+    // ── Sort ──────────────────────────────────────────────────────────────────
 
     private val _currentSortOrder = MutableLiveData(
         SortOrder.fromKey(prefs.getString(PREF_SORT_KEY, SortOrder.DATE_DESC.key))
     )
     val currentSortOrder: LiveData<SortOrder> = _currentSortOrder
 
-    // Sorted list — auto-updates when either the plant list or sort order changes
     val sortedPlants: LiveData<List<Plant>> = MediatorLiveData<List<Plant>>().also { mediator ->
         mediator.addSource(allPlants) { plants ->
             mediator.value = plants.applySort(_currentSortOrder.value ?: SortOrder.DATE_DESC)
@@ -70,7 +68,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ── Selection state ───────────────────────────────────────────────────────
+    // ── Selection ─────────────────────────────────────────────────────────────
 
     private val _selectedPlantIds = MutableLiveData<Set<Int>>(emptySet())
     val selectedPlantIds: LiveData<Set<Int>> = _selectedPlantIds
@@ -78,35 +76,61 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _isSelectionMode = MutableLiveData(false)
     val isSelectionMode: LiveData<Boolean> = _isSelectionMode
 
+    // Emits the shared group ID when every selected plant belongs to the same group, else null.
+    val selectedGroupId: LiveData<Long?> = MediatorLiveData<Long?>().also { mediator ->
+        fun refresh() {
+            val ids = _selectedPlantIds.value ?: emptySet()
+            val selected = allPlants.value?.filter { it.id in ids } ?: emptyList()
+            val groupIds = selected.mapNotNull { it.groupId }.toSet()
+            mediator.value = if (selected.isNotEmpty() && groupIds.size == 1) groupIds.first() else null
+        }
+        mediator.addSource(allPlants) { refresh() }
+        mediator.addSource(_selectedPlantIds) { refresh() }
+    }
+
+    // ── Last inserted plant (used by AddPlantFragment to schedule reminder) ──
+
+    private val _lastInsertedPlant = MutableLiveData<Plant?>()
+    val lastInsertedPlant: LiveData<Plant?> = _lastInsertedPlant
+
+    fun clearLastInsertedPlant() { _lastInsertedPlant.value = null }
+
     // ── Auth ──────────────────────────────────────────────────────────────────
 
     init {
-        auth.addAuthStateListener { fa ->
-            _currentUid.postValue(fa.currentUser?.uid)
-        }
+        auth.addAuthStateListener { fa -> _currentUid.postValue(fa.currentUser?.uid) }
     }
 
     // ── Plant CRUD ────────────────────────────────────────────────────────────
 
-    fun insertPlant(plant: Plant) = viewModelScope.launch { repository.insertPlant(plant) }
+    fun insertPlant(plant: Plant) = viewModelScope.launch {
+        val id = repository.insertPlant(plant)
+        if (id > 0) _lastInsertedPlant.postValue(plant.copy(id = id))
+    }
+
     fun updatePlant(plant: Plant) = viewModelScope.launch { repository.updatePlant(plant) }
     fun deletePlant(plant: Plant) = viewModelScope.launch { repository.deletePlant(plant) }
     fun logActivity(plantId: Int, action: String) = viewModelScope.launch {
         repository.logActivity(plantId, action)
     }
 
-    // ── Sort operations ───────────────────────────────────────────────────────
+    // ── Sort ──────────────────────────────────────────────────────────────────
 
     fun setSortOrder(order: SortOrder) {
         _currentSortOrder.value = order
         prefs.edit().putString(PREF_SORT_KEY, order.key).apply()
     }
 
-    // ── Selection operations ──────────────────────────────────────────────────
+    // ── Selection ─────────────────────────────────────────────────────────────
 
     fun enterSelectionMode(plantId: Int) {
         _isSelectionMode.value = true
         _selectedPlantIds.value = setOf(plantId)
+    }
+
+    fun enterSelectionMode() {
+        _isSelectionMode.value = true
+        _selectedPlantIds.value = emptySet()
     }
 
     fun toggleSelection(plantId: Int) {
@@ -130,13 +154,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         plants.forEach { repository.deletePlant(it) }
     }
 
-    // ── Group operations ──────────────────────────────────────────────────────
+    // ── Group ─────────────────────────────────────────────────────────────────
 
-    fun createGroupAndAssignSelected(name: String, colorHex: String) = viewModelScope.launch {
-        val groupId = repository.insertGroup(name, colorHex)
+    fun createGroupAndAssignSelected(name: String, colorHex: String, symbol: String = "CIRCLE") = viewModelScope.launch {
+        val groupId = repository.insertGroup(name, colorHex, symbol)
         if (groupId > 0) {
             val ids = _selectedPlantIds.value?.toList().orEmpty()
-            if (ids.isNotEmpty()) repository.assignGroup(ids, groupId)
+            if (ids.isNotEmpty()) {
+                repository.assignGroup(ids, groupId)
+                // Cancel individual reminders for plants now in a group
+                ids.forEach { plantId ->
+                    ReminderScheduler.cancelPlantReminders(getApplication(), plantId)
+                }
+            }
         }
         clearSelection()
     }
@@ -145,20 +175,30 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val ids = (_selectedPlantIds.value ?: return@launch).toList()
         if (ids.isEmpty()) return@launch
         repository.assignGroup(ids, groupId)
+        // Cancel individual reminders when added to a group
+        ids.forEach { plantId -> ReminderScheduler.cancelPlantReminders(getApplication(), plantId) }
         clearSelection()
     }
 
     fun removeSelectedFromGroup() = viewModelScope.launch {
         val ids = (_selectedPlantIds.value ?: return@launch).toList()
+        // Capture plants before assignGroup clears their groupId in the DB
+        val plants = allPlants.value?.filter { it.id in ids } ?: emptyList()
         repository.assignGroup(ids, null)
+        // Pass copy with groupId=null so the scheduler doesn't see a stale group suppression
+        plants.forEach { plant ->
+            if (plant.reminderMode != "NONE") {
+                ReminderScheduler.schedulePlantReminders(getApplication(), plant.copy(groupId = null))
+            }
+        }
         clearSelection()
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun List<Plant>.applySort(order: SortOrder): List<Plant> = when (order) {
-        SortOrder.NAME_ASC  -> sortedBy { it.name.lowercase() }
-        SortOrder.NAME_DESC -> sortedByDescending { it.name.lowercase() }
+        SortOrder.NAME_ASC  -> sortedBy { it.displayName().lowercase() }
+        SortOrder.NAME_DESC -> sortedByDescending { it.displayName().lowercase() }
         SortOrder.DATE_DESC -> sortedByDescending { it.dateAdded }
         SortOrder.DATE_ASC  -> sortedBy { it.dateAdded }
     }
