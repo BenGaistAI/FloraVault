@@ -156,16 +156,42 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── Group ─────────────────────────────────────────────────────────────────
 
-    fun createGroupAndAssignSelected(name: String, colorHex: String, symbol: String = "CIRCLE") = viewModelScope.launch {
-        val groupId = repository.insertGroup(name, colorHex, symbol)
+    fun createGroupAndAssignSelected(
+        name: String,
+        colorHex: String,
+        symbol: String = "CIRCLE",
+        notificationsEnabled: Boolean = true,
+        reminderMode: String = "NONE",
+        intervalDays: Int = 7,
+        hour: Int = 9,
+        minute: Int = 0,
+        reminderDays: String = ""
+    ) = viewModelScope.launch {
+        val groupId = repository.insertGroup(
+            name, colorHex, symbol, notificationsEnabled,
+            reminderMode, intervalDays, hour, minute, reminderDays
+        )
         if (groupId > 0) {
             val ids = _selectedPlantIds.value?.toList().orEmpty()
             if (ids.isNotEmpty()) {
                 repository.assignGroup(ids, groupId)
-                // Cancel individual reminders for plants now in a group
-                ids.forEach { plantId ->
-                    ReminderScheduler.cancelPlantReminders(getApplication(), plantId)
-                }
+                ids.forEach { plantId -> ReminderScheduler.cancelPlantReminders(getApplication(), plantId) }
+            }
+            if (notificationsEnabled && reminderMode != "NONE") {
+                val group = PlantGroup(
+                    id = groupId,
+                    name = name,
+                    colorHex = colorHex,
+                    userId = auth.currentUser?.uid ?: "",
+                    symbol = symbol,
+                    notificationsEnabled = true,
+                    reminderMode = reminderMode,
+                    groupWateringIntervalDays = intervalDays,
+                    groupWaterReminderTimeHour = hour,
+                    groupWaterReminderTimeMinute = minute,
+                    groupWaterReminderDays = reminderDays
+                )
+                ReminderScheduler.scheduleGroupReminder(getApplication(), group, ids.size)
             }
         }
         clearSelection()

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RemoteViews layout for the expanded group watering notification.
+  Only standard Android view types (no Material/AppCompat) are used here.
+  Button is replaced by TextView to avoid system-process theme inflation failures.
+  Plant rows 0-7 are pre-declared and shown/hidden programmatically.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="4dp">
+
+    <!-- Header: colored group dot + group name -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/imgGroupColor"
+            android:layout_width="12dp"
+            android:layout_height="12dp" />
+
+        <TextView
+            android:id="@+id/tvGroupHeaderName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="2dp"
+        android:background="#20000000" />
+
+    <!-- Plant row 0 -->
+    <LinearLayout
+        android:id="@+id/plantRow0"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant0" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck0" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 1 -->
+    <LinearLayout
+        android:id="@+id/plantRow1"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant1" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck1" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 2 -->
+    <LinearLayout
+        android:id="@+id/plantRow2"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant2" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck2" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 3 -->
+    <LinearLayout
+        android:id="@+id/plantRow3"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant3" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck3" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 4 -->
+    <LinearLayout
+        android:id="@+id/plantRow4"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant4" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck4" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 5 -->
+    <LinearLayout
+        android:id="@+id/plantRow5"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant5" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck5" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 6 -->
+    <LinearLayout
+        android:id="@+id/plantRow6"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant6" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck6" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Plant row 7 -->
+    <LinearLayout
+        android:id="@+id/plantRow7"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView android:id="@+id/imgPlant7" android:layout_width="26dp" android:layout_height="26dp" android:scaleType="centerCrop" />
+        <TextView android:id="@+id/tvPlantName7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="12sp" />
+        <ImageButton android:id="@+id/btnCheck7" android:layout_width="30dp" android:layout_height="30dp" android:background="@android:color/transparent" android:padding="3dp" />
+    </LinearLayout>
+
+    <!-- Shown when plant count exceeds MAX_ROWS -->
+    <TextView
+        android:id="@+id/tvMorePlants"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingTop="2dp"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <!-- TextView acting as confirm button (Button causes theme inflation failures in RemoteViews) -->
+    <TextView
+        android:id="@+id/btnConfirmWatered"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="6dp"
+        android:background="#4CAF50"
+        android:gravity="center"
+        android:text="Confirm Watered"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

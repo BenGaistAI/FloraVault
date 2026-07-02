@@ -82,8 +82,15 @@ class PlantAdapter(
             if (plant.photoUri.isNotEmpty()) {
                 binding.ivPlantPhoto.scaleType = ImageView.ScaleType.CENTER_CROP
                 binding.ivPlantPhoto.setBackgroundColor(0)
+                // Bare paths (e.g. from scanner cache) have no URI scheme, so Uri.parse() produces
+                // a scheme-less URI that Glide can't load. Load as File instead.
+                val source: Any = if (plant.photoUri.startsWith("/")) {
+                    java.io.File(plant.photoUri)
+                } else {
+                    plant.photoUri.toUri()
+                }
                 Glide.with(binding.ivPlantPhoto.context)
-                    .load(plant.photoUri.toUri())
+                    .load(source)
                     .centerCrop()
                     .placeholder(R.drawable.ic_leaf_placeholder)
                     .into(binding.ivPlantPhoto)

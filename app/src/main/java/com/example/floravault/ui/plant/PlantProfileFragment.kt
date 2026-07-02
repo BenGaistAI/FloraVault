@@ -18,6 +18,7 @@ import com.example.floravault.data.local.Plant
 import com.example.floravault.data.local.displayName
 import com.example.floravault.data.local.displaySubtitle
 import com.example.floravault.databinding.FragmentPlantProfileBinding
+import com.example.floravault.notifications.ReminderScheduler
 import com.example.floravault.ui.home.HomeViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -180,19 +181,45 @@ class PlantProfileFragment : Fragment() {
     private fun bindCareSchedule(plant: Plant) {
         val now = System.currentTimeMillis()
 
-        binding.tvWateringSchedule.text = "💧 Water every ${plant.wateringIntervalDays} days"
-        binding.tvLastWatered.text = if (plant.lastWatered == 0L) "Never watered"
-            else "Last watered: ${formatDaysAgo(now - plant.lastWatered)}"
-        val waterProgress = careProgress(plant.lastWatered, plant.wateringIntervalDays, now)
-        binding.progressWatering.setProgressCompat(waterProgress.coerceAtMost(100), true)
-        binding.progressWatering.setIndicatorColor(progressColor(waterProgress))
+        if (plant.reminderMode == "TIME_BASED") {
+            val nextMs = ReminderScheduler.nextAlarmMs(
+                plant.waterReminderTimeHour, plant.waterReminderTimeMinute, plant.waterReminderDays
+            )
+            binding.tvWateringSchedule.text = "💧 Next watering reminder: ${formatTimeUntil(nextMs - now)}"
+            binding.tvLastWatered.text = if (plant.lastWatered == 0L) "Never watered"
+                else "Last watered: ${formatDaysAgo(now - plant.lastWatered)}"
+            binding.progressWatering.setProgressCompat(0, false)
+            binding.progressWatering.setIndicatorColor(ContextCompat.getColor(requireContext(), R.color.green_500))
+        } else {
+            binding.tvWateringSchedule.text = "💧 Water every ${plant.wateringIntervalDays} days"
+            binding.tvLastWatered.text = if (plant.lastWatered == 0L) "Never watered"
+                else "Last watered: ${formatDaysAgo(now - plant.lastWatered)}"
+            val waterProgress = careProgress(plant.lastWatered, plant.wateringIntervalDays, now)
+            binding.progressWatering.setProgressCompat(waterProgress.coerceAtMost(100), true)
+            binding.progressWatering.setIndicatorColor(progressColor(waterProgress))
+        }
 
-        binding.tvFertilizingSchedule.text = "🌱 Fertilize every ${plant.fertilizingIntervalDays} days"
-        binding.tvLastFertilized.text = if (plant.lastFertilized == 0L) "Never fertilized"
-            else "Last fertilized: ${formatDaysAgo(now - plant.lastFertilized)}"
-        val fertilizeProgress = careProgress(plant.lastFertilized, plant.fertilizingIntervalDays, now)
-        binding.progressFertilizing.setProgressCompat(fertilizeProgress.coerceAtMost(100), true)
-        binding.progressFertilizing.setIndicatorColor(progressColor(fertilizeProgress))
+        val fertEnabled = plant.fertilizingIntervalDays > 0
+        binding.layoutFertilizingSection.isVisible = fertEnabled
+        if (fertEnabled) {
+            if (plant.reminderMode == "TIME_BASED") {
+                val nextMs = ReminderScheduler.nextAlarmMs(
+                    plant.fertilizeReminderTimeHour, plant.fertilizeReminderTimeMinute, plant.fertilizeReminderDays
+                )
+                binding.tvFertilizingSchedule.text = "🌱 Next fertilizing reminder: ${formatTimeUntil(nextMs - now)}"
+                binding.tvLastFertilized.text = if (plant.lastFertilized == 0L) "Never fertilized"
+                    else "Last fertilized: ${formatDaysAgo(now - plant.lastFertilized)}"
+                binding.progressFertilizing.setProgressCompat(0, false)
+                binding.progressFertilizing.setIndicatorColor(ContextCompat.getColor(requireContext(), R.color.green_500))
+            } else {
+                binding.tvFertilizingSchedule.text = "🌱 Fertilize every ${plant.fertilizingIntervalDays} days"
+                binding.tvLastFertilized.text = if (plant.lastFertilized == 0L) "Never fertilized"
+                    else "Last fertilized: ${formatDaysAgo(now - plant.lastFertilized)}"
+                val fertilizeProgress = careProgress(plant.lastFertilized, plant.fertilizingIntervalDays, now)
+                binding.progressFertilizing.setProgressCompat(fertilizeProgress.coerceAtMost(100), true)
+                binding.progressFertilizing.setIndicatorColor(progressColor(fertilizeProgress))
+            }
+        }
     }
 
     private fun bindPlantInfo(plant: Plant) {
@@ -265,6 +292,14 @@ class PlantProfileFragment : Fragment() {
             1L -> "yesterday"
             else -> "$days days ago"
         }
+    }
+
+    private fun formatTimeUntil(millis: Long): String {
+        val hours = TimeUnit.MILLISECONDS.toHours(millis)
+        if (hours < 1) return "less than an hour"
+        if (hours < 24) return "in $hours hour${if (hours == 1L) "" else "s"}"
+        val days = TimeUnit.MILLISECONDS.toDays(millis)
+        return "in $days day${if (days == 1L) "" else "s"}"
     }
 
     private fun formatDate(millis: Long): String =

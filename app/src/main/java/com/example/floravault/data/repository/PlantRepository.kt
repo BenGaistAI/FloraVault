@@ -116,9 +116,30 @@ class PlantRepository(
 
     // ── Group write operations ────────────────────────────────────────────────
 
-    suspend fun insertGroup(name: String, colorHex: String, symbol: String = "CIRCLE"): Long {
+    suspend fun insertGroup(
+        name: String,
+        colorHex: String,
+        symbol: String = "CIRCLE",
+        notificationsEnabled: Boolean = true,
+        reminderMode: String = "NONE",
+        intervalDays: Int = 7,
+        hour: Int = 9,
+        minute: Int = 0,
+        reminderDays: String = ""
+    ): Long {
         val uid = auth.currentUser?.uid ?: return -1L
-        val group = PlantGroup(name = name, colorHex = colorHex, userId = uid, symbol = symbol)
+        val group = PlantGroup(
+            name = name,
+            colorHex = colorHex,
+            userId = uid,
+            symbol = symbol,
+            notificationsEnabled = notificationsEnabled,
+            reminderMode = reminderMode,
+            groupWateringIntervalDays = intervalDays,
+            groupWaterReminderTimeHour = hour,
+            groupWaterReminderTimeMinute = minute,
+            groupWaterReminderDays = reminderDays
+        )
         val id = groupDao.insertGroup(group)
         pushGroupToFirebase(group.copy(id = id))
         return id

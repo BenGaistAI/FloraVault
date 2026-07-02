@@ -188,140 +188,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Care Schedule card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardCareSchedule"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp"
-                    android:animateLayoutChanges="true">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
-                        android:text="Care Schedule"
-                        android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                    <!-- Watering stepper -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="16dp">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="💧 Water every"
-                            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnWaterMinus"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            app:icon="@drawable/ic_minus"
-                            app:iconSize="20dp" />
-
-                        <TextView
-                            android:id="@+id/tvWateringDays"
-                            android:layout_width="64dp"
-                            android:layout_height="wrap_content"
-                            android:gravity="center"
-                            android:text="7 days"
-                            android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnWaterPlus"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            app:icon="@drawable/ic_add"
-                            app:iconSize="20dp" />
-
-                    </LinearLayout>
-
-                    <!-- Fertilizing toggle row -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="8dp">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="🌱 Fertilizing"
-                            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchFertilizing"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="false" />
-
-                    </LinearLayout>
-
-                    <!-- Fertilizing stepper (hidden until switch is on) -->
-                    <LinearLayout
-                        android:id="@+id/layoutFertilizingInterval"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Fertilize every"
-                            android:textAppearance="?attr/textAppearanceBodyMedium"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:paddingStart="8dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnFertMinus"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            app:icon="@drawable/ic_minus"
-                            app:iconSize="20dp" />
-
-                        <TextView
-                            android:id="@+id/tvFertilizingDays"
-                            android:layout_width="64dp"
-                            android:layout_height="wrap_content"
-                            android:gravity="center"
-                            android:text="30 days"
-                            android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnFertPlus"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            app:icon="@drawable/ic_add"
-                            app:iconSize="20dp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
             <!-- Growing Conditions card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -484,74 +350,207 @@
 
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
-                    <!-- Shown when Cycle is selected -->
-                    <TextView
-                        android:id="@+id/tvCycleInfo"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Will remind based on your watering and fertilizing schedule above."
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:visibility="gone" />
-
-                    <!-- Shown when Scheduled is selected -->
+                    <!-- Care options — hidden in None mode, shown in Cycle and Scheduled -->
                     <LinearLayout
-                        android:id="@+id/layoutScheduledSettings"
+                        android:id="@+id/layoutCareOptions"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:visibility="gone">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:layout_marginBottom="6dp"
-                            android:text="💧 Water Reminder"
-                            android:textAppearance="?attr/textAppearanceLabelLarge"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnWaterTime"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
-                            android:text="9:00 AM"
-                            app:icon="@drawable/ic_notifications"
-                            app:iconGravity="textStart" />
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupWaterDays"
+                        <!-- ── WATER SECTION ── -->
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="16dp">
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="8dp">
 
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterMon" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mon" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterTue" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tue" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterWed" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wed" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterThu" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thu" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterFri" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fri" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterSat" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sat" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipWaterSun" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sun" />
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="💧 Watering"
+                                android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-                        </com.google.android.material.chip.ChipGroup>
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchWatering"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true" />
 
-                        <!-- Fertilize reminder rows - shown only when fertilizing switch is on -->
+                        </LinearLayout>
+
+                        <!-- Cycle: water every X days stepper -->
+                        <LinearLayout
+                            android:id="@+id/layoutWateringInterval"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="12dp"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Water every"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:paddingStart="8dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnWaterMinus"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                app:icon="@drawable/ic_minus"
+                                app:iconSize="20dp" />
+
+                            <TextView
+                                android:id="@+id/tvWateringDays"
+                                android:layout_width="64dp"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:text="7 days"
+                                android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnWaterPlus"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                app:icon="@drawable/ic_add"
+                                app:iconSize="20dp" />
+
+                        </LinearLayout>
+
+                        <!-- Scheduled: water time picker + day chips -->
+                        <LinearLayout
+                            android:id="@+id/layoutWaterScheduled"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_marginBottom="12dp"
+                            android:visibility="gone">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnWaterTime"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="8dp"
+                                android:text="9:00 AM"
+                                app:icon="@drawable/ic_notifications"
+                                app:iconGravity="textStart" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupWaterDays"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp">
+
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterMon" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mon" />
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterTue" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tue" />
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterWed" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wed" />
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterThu" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thu" />
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterFri" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fri" />
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterSat" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sat" />
+                                <com.google.android.material.chip.Chip android:id="@+id/chipWaterSun" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sun" />
+
+                            </com.google.android.material.chip.ChipGroup>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Leave all days unchecked to remind daily"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        </LinearLayout>
+
+                        <com.google.android.material.divider.MaterialDivider
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:layout_marginBottom="12dp" />
+
+                        <!-- ── FERTILIZE SECTION ── -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="8dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="🌱 Fertilizing"
+                                android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchFertilizing"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false" />
+
+                        </LinearLayout>
+
+                        <!-- Cycle: fertilize every X days stepper -->
+                        <LinearLayout
+                            android:id="@+id/layoutFertilizingInterval"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="12dp"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Fertilize every"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:paddingStart="8dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnFertMinus"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                app:icon="@drawable/ic_minus"
+                                app:iconSize="20dp" />
+
+                            <TextView
+                                android:id="@+id/tvFertilizingDays"
+                                android:layout_width="64dp"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:text="30 days"
+                                android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnFertPlus"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                app:icon="@drawable/ic_add"
+                                app:iconSize="20dp" />
+
+                        </LinearLayout>
+
+                        <!-- Scheduled: fertilize time picker + day chips -->
                         <LinearLayout
                             android:id="@+id/layoutFertReminder"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
                             android:visibility="gone">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginBottom="6dp"
-                                android:text="🌱 Fertilize Reminder"
-                                android:textAppearance="?attr/textAppearanceLabelLarge"
-                                android:textColor="?attr/colorOnSurfaceVariant" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnFertTime"
@@ -577,6 +576,15 @@
                                 <com.google.android.material.chip.Chip android:id="@+id/chipFertSun" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sun" />
 
                             </com.google.android.material.chip.ChipGroup>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Leave all days unchecked to remind daily"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+
                         </LinearLayout>
 
                     </LinearLayout>

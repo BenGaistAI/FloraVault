@@ -187,55 +187,64 @@
                         android:layout_marginBottom="12dp"
                         app:trackCornerRadius="4dp" />
 
-                    <com.google.android.material.divider.MaterialDivider
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp" />
-
-                    <!-- Fertilizing row -->
+                    <!-- Fertilizing section — hidden when fertilization is disabled -->
                     <LinearLayout
+                        android:id="@+id/layoutFertilizingSection"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:orientation="vertical">
 
-                        <LinearLayout
-                            android:layout_width="0dp"
+                        <com.google.android.material.divider.MaterialDivider
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginBottom="12dp" />
 
-                            <TextView
-                                android:id="@+id/tvFertilizingSchedule"
+                        <!-- Fertilizing row -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvFertilizingSchedule"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                                    android:textColor="?attr/colorOnSurface" />
+
+                                <TextView
+                                    android:id="@+id/tvLastFertilized"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:layout_marginTop="2dp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipLogFertilizing"
+                                style="@style/Widget.Material3.Chip.Assist"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textAppearance="?attr/textAppearanceBodyMedium"
-                                android:textColor="?attr/colorOnSurface" />
-
-                            <TextView
-                                android:id="@+id/tvLastFertilized"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:layout_marginTop="2dp" />
+                                android:text="Log Fertilizing"
+                                android:layout_marginStart="8dp" />
                         </LinearLayout>
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipLogFertilizing"
-                            style="@style/Widget.Material3.Chip.Assist"
-                            android:layout_width="wrap_content"
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/progressFertilizing"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Log Fertilizing"
-                            android:layout_marginStart="8dp" />
-                    </LinearLayout>
+                            android:layout_marginTop="8dp"
+                            app:trackCornerRadius="4dp" />
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/progressFertilizing"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        app:trackCornerRadius="4dp" />
+                    </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

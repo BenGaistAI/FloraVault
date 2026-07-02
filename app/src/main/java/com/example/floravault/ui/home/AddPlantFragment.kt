@@ -122,7 +122,6 @@ class AddPlantFragment : Fragment() {
         }
 
         setupSteppers()
-        setupFertilizingSwitch()
         setupNotesToggle()
         setupReminderUI()
 
@@ -140,7 +139,6 @@ class AddPlantFragment : Fragment() {
     // ── Reminder UI ───────────────────────────────────────────────────────────
 
     private fun setupReminderUI() {
-        // Default: None selected
         binding.toggleReminderMode.check(R.id.btnReminderNone)
 
         binding.toggleReminderMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -148,20 +146,35 @@ class AddPlantFragment : Fragment() {
             TransitionManager.beginDelayedTransition(binding.cardReminders, AutoTransition())
             when (checkedId) {
                 R.id.btnReminderNone -> {
-                    binding.tvCycleInfo.isVisible = false
-                    binding.layoutScheduledSettings.isVisible = false
+                    binding.layoutCareOptions.isVisible = false
                 }
                 R.id.btnReminderCycle -> {
-                    binding.tvCycleInfo.isVisible = true
-                    binding.layoutScheduledSettings.isVisible = false
+                    binding.layoutCareOptions.isVisible = true
+                    applyCycleSubViews()
                     requestNotifPermissionIfNeeded()
                 }
                 R.id.btnReminderScheduled -> {
-                    binding.tvCycleInfo.isVisible = false
-                    binding.layoutScheduledSettings.isVisible = true
+                    binding.layoutCareOptions.isVisible = true
+                    applyScheduledSubViews()
                     requestNotifPermissionIfNeeded()
                     requestExactAlarmIfNeeded()
                 }
+            }
+        }
+
+        binding.switchWatering.setOnCheckedChangeListener { _, checked ->
+            TransitionManager.beginDelayedTransition(binding.cardReminders, AutoTransition())
+            when (getReminderMode()) {
+                "CYCLE"      -> binding.layoutWateringInterval.isVisible = checked
+                "TIME_BASED" -> binding.layoutWaterScheduled.isVisible = checked
+            }
+        }
+
+        binding.switchFertilizing.setOnCheckedChangeListener { _, checked ->
+            TransitionManager.beginDelayedTransition(binding.cardReminders, AutoTransition())
+            when (getReminderMode()) {
+                "CYCLE"      -> binding.layoutFertilizingInterval.isVisible = checked
+                "TIME_BASED" -> binding.layoutFertReminder.isVisible = checked
             }
         }
 
@@ -178,6 +191,20 @@ class AddPlantFragment : Fragment() {
                 binding.btnFertTime.text = formatTime(h, m)
             }, fertTimeHour, fertTimeMinute, false).show()
         }
+    }
+
+    private fun applyCycleSubViews() {
+        binding.layoutWateringInterval.isVisible = binding.switchWatering.isChecked
+        binding.layoutWaterScheduled.isVisible = false
+        binding.layoutFertilizingInterval.isVisible = binding.switchFertilizing.isChecked
+        binding.layoutFertReminder.isVisible = false
+    }
+
+    private fun applyScheduledSubViews() {
+        binding.layoutWateringInterval.isVisible = false
+        binding.layoutWaterScheduled.isVisible = binding.switchWatering.isChecked
+        binding.layoutFertilizingInterval.isVisible = false
+        binding.layoutFertReminder.isVisible = binding.switchFertilizing.isChecked
     }
 
     private fun requestNotifPermissionIfNeeded() {
@@ -293,17 +320,6 @@ class AddPlantFragment : Fragment() {
     private fun updateWateringLabel() { binding.tvWateringDays.text = "$wateringDays days" }
     private fun updateFertilizingLabel() { binding.tvFertilizingDays.text = "$fertilizingDays days" }
 
-    private fun setupFertilizingSwitch() {
-        binding.switchFertilizing.setOnCheckedChangeListener { _, checked ->
-            TransitionManager.beginDelayedTransition(binding.cardCareSchedule, AutoTransition())
-            binding.layoutFertilizingInterval.isVisible = checked
-            // Also show/hide fertilize reminder section when in Scheduled mode
-            if (binding.toggleReminderMode.checkedButtonId == R.id.btnReminderScheduled) {
-                binding.layoutFertReminder.isVisible = checked
-            }
-        }
-    }
-
     private fun setupNotesToggle() {
         binding.headerNotes.setOnClickListener {
             notesExpanded = !notesExpanded
@@ -335,15 +351,13 @@ class AddPlantFragment : Fragment() {
         binding.etSpecies.setText(plant.species)
         binding.etNotes.setText(plant.notes)
 
-        wateringDays = plant.wateringIntervalDays
-        fertilizingDays = plant.fertilizingIntervalDays
+        if (plant.wateringIntervalDays > 0) wateringDays = plant.wateringIntervalDays
+        binding.switchWatering.isChecked = plant.wateringIntervalDays > 0
         updateWateringLabel()
-        updateFertilizingLabel()
 
-        if (plant.fertilizingIntervalDays > 0) {
-            binding.switchFertilizing.isChecked = true
-            binding.layoutFertilizingInterval.isVisible = true
-        }
+        if (plant.fertilizingIntervalDays > 0) fertilizingDays = plant.fertilizingIntervalDays
+        binding.switchFertilizing.isChecked = plant.fertilizingIntervalDays > 0
+        updateFertilizingLabel()
 
         when (plant.sizeGoal) {
             "Grow" -> binding.chipSizeGrow.isChecked = true
@@ -502,12 +516,31 @@ class AddPlantFragment : Fragment() {
         R.id.chipLightFull -> "Full sun"; R.id.chipLightShade -> "Shade"; else -> "Partial shade"
     }
 
+    private fun copyCacheImageToPermanent(cachePath: String): String? {
+        return try {
+            val src = File(cachePath)
+            if (!src.exists()) return null
+            val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+            val dst = File(
+                requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+                "PLANT_SCAN_${ts}.jpg"
+            )
+            src.copyTo(dst, overwrite = true)
+            dst.absolutePath
+        } catch (_: Exception) { null }
+    }
+
     private fun savePlant() {
         val name = binding.etPlantName.text?.toString()?.trim().takeIf { !it.isNullOrBlank() } ?: "Nameless"
         val nickname = binding.etNickname.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
-        val photoUri = selectedPhotoUri?.toString() ?: existingPhotoUri
-        val fertInterval = if (binding.switchFertilizing.isChecked) fertilizingDays else 0
+        // Scanner images land in cache as bare paths; copy to permanent storage before saving
+        var photoUri = selectedPhotoUri?.toString() ?: existingPhotoUri
+        if (photoUri.startsWith("/") && photoUri.contains("/cache/")) {
+            photoUri = copyCacheImageToPermanent(photoUri) ?: photoUri
+        }
         val reminderMode = getReminderMode()
+        val waterInterval = if (reminderMode != "NONE" && binding.switchWatering.isChecked) wateringDays else 0
+        val fertInterval = if (reminderMode != "NONE" && binding.switchFertilizing.isChecked) fertilizingDays else 0
         val waterDays = getCheckedDays(binding.chipGroupWaterDays)
         val fertDays = getCheckedDays(binding.chipGroupFertDays)
 
@@ -518,7 +551,7 @@ class AddPlantFragment : Fragment() {
                 name = name,
                 species = binding.etSpecies.text?.toString()?.trim().orEmpty(),
                 photoUri = photoUri,
-                wateringIntervalDays = wateringDays,
+                wateringIntervalDays = waterInterval,
                 fertilizingIntervalDays = fertInterval,
                 sizeGoal = getSizeGoal(),
                 lightRequirement = getLightRequirement(),
@@ -541,7 +574,7 @@ class AddPlantFragment : Fragment() {
                 name = name,
                 species = binding.etSpecies.text?.toString()?.trim().orEmpty(),
                 photoUri = photoUri,
-                wateringIntervalDays = wateringDays,
+                wateringIntervalDays = waterInterval,
                 fertilizingIntervalDays = fertInterval,
                 sizeGoal = getSizeGoal(),
                 lightRequirement = getLightRequirement(),

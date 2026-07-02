@@ -160,8 +160,18 @@ class HomeFragment : Fragment() {
     }
 
     private fun showCreateGroupThenAssign() {
-        CreateGroupDialogFragment.show(childFragmentManager) { name, colorHex, symbol ->
-            viewModel.createGroupAndAssignSelected(name, colorHex, symbol)
+        CreateGroupDialogFragment.show(childFragmentManager) { result ->
+            viewModel.createGroupAndAssignSelected(
+                name = result.name,
+                colorHex = result.colorHex,
+                symbol = result.symbol,
+                notificationsEnabled = result.notificationsEnabled,
+                reminderMode = result.reminderMode,
+                intervalDays = result.intervalDays,
+                hour = result.hour,
+                minute = result.minute,
+                reminderDays = result.reminderDays
+            )
         }
     }
 
