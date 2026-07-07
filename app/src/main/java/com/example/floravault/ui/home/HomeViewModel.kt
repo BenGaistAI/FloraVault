@@ -95,6 +95,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearLastInsertedPlant() { _lastInsertedPlant.value = null }
 
+    // ── Photo editor result ───────────────────────────────────────────────────
+
+    private val _pendingEditedPhotoPath = MutableLiveData<String?>(null)
+    val pendingEditedPhotoPath: LiveData<String?> = _pendingEditedPhotoPath
+
+    fun setPendingEditedPhotoPath(path: String?) { _pendingEditedPhotoPath.value = path }
+
     // ── Auth ──────────────────────────────────────────────────────────────────
 
     init {

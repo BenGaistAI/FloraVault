@@ -105,6 +105,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val snoozePi = actionPi(context, notifId, NotificationActionReceiver.ACTION_SNOOZE, plantId, type, slot = 1)
         val donePi = actionPi(context, notifId, NotificationActionReceiver.ACTION_MARK_DONE, plantId, type, slot = 2)
+        val dismissPi = actionPi(context, notifId, NotificationActionReceiver.ACTION_DISMISSED, plantId, type, slot = 3)
         val openPi = openPlantPi(context, notifId, plantId)
 
         val builder = NotificationCompat.Builder(context, NotificationChannels.CHANNEL_REMINDERS)
@@ -114,6 +115,7 @@ class AlarmReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openPi)
             .setAutoCancel(true)
+            .setDeleteIntent(dismissPi)
             .addAction(0, "⏰ Snooze", snoozePi)
             .addAction(0, "Done ✓", donePi)
 

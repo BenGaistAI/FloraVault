@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.net.UnknownHostException
 
 class PlantScannerViewModel : ViewModel() {
 
@@ -27,7 +29,14 @@ class PlantScannerViewModel : ViewModel() {
             _uiState.postValue(
                 result.fold(
                     onSuccess = { UiState.Success(it, imageFile.absolutePath) },
-                    onFailure = { UiState.Error(it.localizedMessage ?: "Identification failed") }
+                    onFailure = { e ->
+                        val message = when (e) {
+                            is UnknownHostException, is IOException ->
+                                "No internet connection — plant identification requires internet"
+                            else -> e.localizedMessage ?: "Identification failed"
+                        }
+                        UiState.Error(message)
+                    }
                 )
             )
         }

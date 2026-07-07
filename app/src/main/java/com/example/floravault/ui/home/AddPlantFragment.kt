@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,6 +13,7 @@ import android.os.Environment
 import android.provider.Settings
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,10 +22,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.setFragmentResultListener
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.target.Target
 import com.example.floravault.R
 import com.example.floravault.data.local.Plant
 import com.example.floravault.databinding.FragmentAddPlantBinding
@@ -55,6 +61,7 @@ class AddPlantFragment : Fragment() {
     private var wateringDays = 7
     private var fertilizingDays = 30
     private var notesExpanded = false
+    private var lightTooltipHideRunnable: Runnable? = null
 
     // Reminder state
     private var waterTimeHour = 9
@@ -93,11 +100,16 @@ class AddPlantFragment : Fragment() {
 
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
 
-        setFragmentResultListener(PhotoEditorFragment.REQUEST_KEY) { _, bundle ->
-            val path = bundle.getString(PhotoEditorFragment.RESULT_IMAGE_PATH) ?: return@setFragmentResultListener
-            selectedPhotoUri = null
-            existingPhotoUri = path
-            loadPhotoFromUri(path)
+        Log.d(TAG, "onViewCreated: registering pendingEditedPhotoPath observer")
+        viewModel.pendingEditedPhotoPath.observe(viewLifecycleOwner) { path ->
+            Log.d(TAG, "pendingEditedPhotoPath observer fired: path=$path")
+            if (!path.isNullOrBlank()) {
+                Log.d(TAG, "pendingEditedPhotoPath: applying edited photo, clearing ViewModel value")
+                viewModel.setPendingEditedPhotoPath(null)
+                selectedPhotoUri = null
+                existingPhotoUri = path
+                loadPhotoFromUri(path)
+            }
         }
 
         findNavController().currentBackStackEntry?.savedStateHandle
@@ -125,6 +137,10 @@ class AddPlantFragment : Fragment() {
         setupNotesToggle()
         setupReminderUI()
 
+        binding.toggleSizeGoal.check(R.id.btnMaintain)
+        binding.toggleLight.check(R.id.btnPartial)
+        setupLightTooltips()
+
         val plantId = arguments?.getInt(ARG_PLANT_ID, -1) ?: -1
         if (plantId > 0) {
             enterEditMode(plantId)
@@ -134,6 +150,25 @@ class AddPlantFragment : Fragment() {
 
         binding.photoContainer.setOnClickListener { showPhotoSourceDialog() }
         binding.btnSavePlant.setOnClickListener { savePlant() }
+    }
+
+    // ── Light tooltip ─────────────────────────────────────────────────────────
+
+    private fun setupLightTooltips() {
+        binding.toggleLight.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            lightTooltipHideRunnable?.let { binding.root.removeCallbacks(it) }
+            binding.tvTipFullSun.isVisible = checkedId == R.id.btnFullSun
+            binding.tvTipPartial.isVisible = checkedId == R.id.btnPartial
+            binding.tvTipShade.isVisible = checkedId == R.id.btnShade
+            binding.tvTipIndoor.isVisible = checkedId == R.id.btnIndoor
+            lightTooltipHideRunnable = Runnable {
+                binding.tvTipFullSun.isVisible = false
+                binding.tvTipPartial.isVisible = false
+                binding.tvTipShade.isVisible = false
+                binding.tvTipIndoor.isVisible = false
+            }.also { binding.root.postDelayed(it, 1000) }
+        }
     }
 
     // ── Reminder UI ───────────────────────────────────────────────────────────
@@ -339,7 +374,13 @@ class AddPlantFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val plant = viewModel.repository.getPlantById(plantId) ?: return@launch
             editingPlant = plant
-            existingPhotoUri = plant.photoUri
+            // Only use the DB photo if the observer hasn't already applied an edited photo.
+            // When Navigation recreates the view on back-nav, the observer fires before this
+            // coroutine resumes, so existingPhotoUri may already be the edited cache path.
+            if (existingPhotoUri.isBlank()) {
+                existingPhotoUri = plant.photoUri
+            }
+            Log.d(TAG, "enterEditMode: existingPhotoUri=$existingPhotoUri (plant.photoUri=${plant.photoUri})")
             populateEditFields(plant)
             applyPendingScanResult()
         }
@@ -360,15 +401,16 @@ class AddPlantFragment : Fragment() {
         updateFertilizingLabel()
 
         when (plant.sizeGoal) {
-            "Grow" -> binding.chipSizeGrow.isChecked = true
-            "Trim back" -> binding.chipSizeTrim.isChecked = true
-            else -> binding.chipSizeMaintain.isChecked = true
+            "Grow" -> binding.toggleSizeGoal.check(R.id.btnGrow)
+            "Trim back" -> binding.toggleSizeGoal.check(R.id.btnTrim)
+            else -> binding.toggleSizeGoal.check(R.id.btnMaintain)
         }
 
         when (plant.lightRequirement) {
-            "Full sun" -> binding.chipLightFull.isChecked = true
-            "Shade" -> binding.chipLightShade.isChecked = true
-            else -> binding.chipLightPartial.isChecked = true
+            "Full sun" -> binding.toggleLight.check(R.id.btnFullSun)
+            "Shade" -> binding.toggleLight.check(R.id.btnShade)
+            "Indoor" -> binding.toggleLight.check(R.id.btnIndoor)
+            else -> binding.toggleLight.check(R.id.btnPartial)
         }
 
         if (plant.notes.isNotBlank()) {
@@ -377,7 +419,8 @@ class AddPlantFragment : Fragment() {
             binding.ivNotesArrow.rotation = 90f
         }
 
-        if (plant.photoUri.isNotBlank()) loadPhotoFromUri(plant.photoUri)
+        // existingPhotoUri is already set to either the edited path or plant.photoUri
+        if (existingPhotoUri.isNotBlank()) loadPhotoFromUri(existingPhotoUri)
 
         populateReminderFields(plant)
     }
@@ -412,7 +455,11 @@ class AddPlantFragment : Fragment() {
         // Nickname intentionally left blank — user fills it themselves
         name?.let { binding.etPlantName.setText(it) }
         species?.let { binding.etSpecies.setText(it) }
-        if (photoPath != null) { existingPhotoUri = photoPath; loadPhotoFromUri(photoPath) }
+        // Only apply prefill photo if the observer hasn't already set an edited photo
+        if (photoPath != null && existingPhotoUri.isBlank()) {
+            existingPhotoUri = photoPath
+            loadPhotoFromUri(photoPath)
+        }
         if (name != null || species != null) {
             binding.cardScanBanner.isVisible = true
             binding.tvScanBannerName.text = "🔍 Identified as ${species ?: name} — customize below"
@@ -455,10 +502,17 @@ class AddPlantFragment : Fragment() {
         val rawPath = when {
             selectedPhotoUri != null -> selectedPhotoUri.toString()
             existingPhotoUri.isNotBlank() -> existingPhotoUri
-            else -> return
+            else -> { Log.w(TAG, "openPhotoEditor: no photo source available"); return }
         }
+        Log.d(TAG, "openPhotoEditor: rawPath=$rawPath")
         val sourcePath = if (rawPath.startsWith("content://")) resolveUriToFilePath(Uri.parse(rawPath)) else rawPath
-        if (sourcePath.isNullOrBlank()) return
+        Log.d(TAG, "openPhotoEditor: sourcePath=$sourcePath")
+        if (sourcePath.isNullOrBlank()) {
+            Log.e(TAG, "openPhotoEditor: sourcePath is null/blank – aborting navigation")
+            return
+        }
+        val f = File(sourcePath)
+        Log.d(TAG, "openPhotoEditor: file exists=${f.exists()} size=${f.length()}")
         findNavController().navigate(R.id.action_add_plant_to_photo_editor, Bundle().apply {
             putString(PhotoEditorFragment.ARG_IMAGE_PATH, sourcePath)
         })
@@ -468,9 +522,22 @@ class AddPlantFragment : Fragment() {
         if (uri.scheme != "content") return uri.path
         return try {
             val tmp = File(requireContext().cacheDir, "edit_src_${System.currentTimeMillis()}.jpg")
-            requireContext().contentResolver.openInputStream(uri)?.use { it.copyTo(tmp.outputStream()) }
+            val stream = requireContext().contentResolver.openInputStream(uri)
+            if (stream == null) {
+                Log.e(TAG, "resolveUriToFilePath: openInputStream returned null for uri=$uri")
+                return null
+            }
+            stream.use { input ->
+                tmp.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            Log.d(TAG, "resolveUriToFilePath: copied uri=$uri to ${tmp.absolutePath} size=${tmp.length()}")
             tmp.absolutePath
-        } catch (_: Exception) { null }
+        } catch (e: Exception) {
+            Log.e(TAG, "resolveUriToFilePath: exception for uri=$uri: $e")
+            null
+        }
     }
 
     private fun checkCameraPermissionAndLaunch() {
@@ -499,21 +566,63 @@ class AddPlantFragment : Fragment() {
     }
 
     private fun loadPhotoFromUri(uriString: String) {
+        Log.d(TAG, "loadPhotoFromUri: uriString=$uriString")
         binding.layoutPhotoPlaceholder.isVisible = false
         binding.ivPlantPhoto.isVisible = true
-        Glide.with(this)
-            .load(if (uriString.startsWith("content://")) Uri.parse(uriString) else File(uriString))
-            .centerCrop().into(binding.ivPlantPhoto)
+        if (uriString.startsWith("content://")) {
+            Glide.with(this)
+                .load(Uri.parse(uriString))
+                .centerCrop()
+                .listener(makeGlideLogListener("content-uri: $uriString"))
+                .into(binding.ivPlantPhoto)
+        } else {
+            val file = File(uriString)
+            Log.d(TAG, "loadPhotoFromUri: file exists=${file.exists()} size=${file.length()}")
+            Glide.with(this)
+                .load(file)
+                .skipMemoryCache(true)
+                .diskCacheStrategy(DiskCacheStrategy.NONE)
+                .centerCrop()
+                .listener(makeGlideLogListener("file: $uriString"))
+                .into(binding.ivPlantPhoto)
+        }
+    }
+
+    private fun makeGlideLogListener(label: String) = object : RequestListener<Drawable> {
+        override fun onLoadFailed(
+            e: GlideException?,
+            model: Any?,
+            target: Target<Drawable>,
+            isFirstResource: Boolean
+        ): Boolean {
+            Log.e(TAG, "Glide FAILED ($label): ${e?.message} causes=${e?.rootCauses?.map { it.message }}")
+            return false
+        }
+        override fun onResourceReady(
+            resource: Drawable,
+            model: Any,
+            target: Target<Drawable>,
+            dataSource: DataSource,
+            isFirstResource: Boolean
+        ): Boolean {
+            Log.d(TAG, "Glide SUCCESS ($label) dataSource=$dataSource")
+            return false
+        }
     }
 
     // ── Save ──────────────────────────────────────────────────────────────────
 
-    private fun getSizeGoal(): String = when (binding.chipGroupSizeGoal.checkedChipId) {
-        R.id.chipSizeGrow -> "Grow"; R.id.chipSizeTrim -> "Trim back"; else -> "Maintain"
+    private fun getSizeGoal(): String = when (binding.toggleSizeGoal.checkedButtonId) {
+        R.id.btnGrow -> "Grow"
+        R.id.btnTrim -> "Trim back"
+        else -> "Maintain"
     }
 
-    private fun getLightRequirement(): String = when (binding.chipGroupLight.checkedChipId) {
-        R.id.chipLightFull -> "Full sun"; R.id.chipLightShade -> "Shade"; else -> "Partial shade"
+    private fun getLightRequirement(): String = when (binding.toggleLight.checkedButtonId) {
+        R.id.btnFullSun -> "Full sun"
+        R.id.btnShade -> "Shade"
+        R.id.btnIndoor -> "Indoor"
+        else -> "Partial shade"
     }
 
     private fun copyCacheImageToPermanent(cachePath: String): String? {
@@ -535,9 +644,13 @@ class AddPlantFragment : Fragment() {
         val nickname = binding.etNickname.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
         // Scanner images land in cache as bare paths; copy to permanent storage before saving
         var photoUri = selectedPhotoUri?.toString() ?: existingPhotoUri
+        Log.d(TAG, "savePlant: selectedPhotoUri=$selectedPhotoUri existingPhotoUri=$existingPhotoUri → photoUri=$photoUri")
         if (photoUri.startsWith("/") && photoUri.contains("/cache/")) {
-            photoUri = copyCacheImageToPermanent(photoUri) ?: photoUri
+            val permanent = copyCacheImageToPermanent(photoUri)
+            Log.d(TAG, "savePlant: copyCacheImageToPermanent($photoUri) → $permanent")
+            photoUri = permanent ?: photoUri
         }
+        Log.d(TAG, "savePlant: final photoUri=$photoUri")
         val reminderMode = getReminderMode()
         val waterInterval = if (reminderMode != "NONE" && binding.switchWatering.isChecked) wateringDays else 0
         val fertInterval = if (reminderMode != "NONE" && binding.switchFertilizing.isChecked) fertilizingDays else 0
@@ -596,11 +709,13 @@ class AddPlantFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        lightTooltipHideRunnable?.let { binding.root.removeCallbacks(it) }
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
+        private const val TAG = "AddPlantFrag"
         const val ARG_PREFILL_NAME = "prefill_name"
         const val ARG_PREFILL_SPECIES = "prefill_species"
         const val ARG_PREFILL_PHOTO_PATH = "prefill_photo_path"

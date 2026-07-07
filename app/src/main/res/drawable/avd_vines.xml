@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_vines">
+
+    <target
+        android:name="vineCenter"
+        android:animation="@animator/vine_grow" />
+
+    <target
+        android:name="vineLeft"
+        android:animation="@animator/vine_grow" />
+
+    <target
+        android:name="vineRight"
+        android:animation="@animator/vine_grow" />
+
+</animated-vector>

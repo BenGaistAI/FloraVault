@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -51,6 +52,7 @@ class DiseaseDetectorFragment : Fragment() {
 
     private var imageCapture: ImageCapture? = null
     private var camera: Camera? = null
+    private var cameraProvider: ProcessCameraProvider? = null
     private var flashEnabled = false
     private lateinit var cameraExecutor: ExecutorService
 
@@ -88,6 +90,11 @@ class DiseaseDetectorFragment : Fragment() {
         setupPlantChip()
         observeViewModel()
         checkCameraPermission()
+
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            cameraProvider?.unbindAll()
+            findNavController().popBackStack()
+        }
     }
 
     private fun applyWindowInsets() {
@@ -129,6 +136,7 @@ class DiseaseDetectorFragment : Fragment() {
         val future = ProcessCameraProvider.getInstance(requireContext())
         future.addListener({
             val provider = future.get()
+            cameraProvider = provider
             val preview = Preview.Builder().build().also {
                 it.setSurfaceProvider(binding.previewView.surfaceProvider)
             }
@@ -145,6 +153,21 @@ class DiseaseDetectorFragment : Fragment() {
                 showError("Camera initialization failed: ${e.message}")
             }
         }, ContextCompat.getMainExecutor(requireContext()))
+    }
+
+    override fun onPause() {
+        super.onPause()
+        cameraProvider?.unbindAll()
+        _binding?.scannerOverlay?.pauseScanning()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            startCamera()
+        }
     }
 
     private fun toggleFlash() {

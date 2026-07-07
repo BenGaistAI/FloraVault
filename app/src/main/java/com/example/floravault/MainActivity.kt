@@ -1,8 +1,14 @@
 package com.example.floravault
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -12,6 +18,7 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.example.floravault.databinding.ActivityMainBinding
 import com.example.floravault.ui.TabViewModel
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,6 +40,21 @@ class MainActivity : AppCompatActivity() {
         R.id.nav_profile to 2
     )
 
+    private val tabBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (tabViewModel.selectedTab.value != 1) {
+                tabViewModel.setTab(1)
+            } else {
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+            }
+        }
+    }
+
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* result handled silently; user can grant later via reminder settings */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -43,9 +65,12 @@ class MainActivity : AppCompatActivity() {
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         navController = navHostFragment.navController
 
+        onBackPressedDispatcher.addCallback(this, tabBackCallback)
+
         setupInsets()
         setupBottomNav()
         observeNavController()
+        requestNotifPermissionIfNeeded()
     }
 
     private fun setupInsets() {
@@ -61,7 +86,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupBottomNav() {
-        // Default selection: Garden (position 1)
         binding.bottomNavigationView.selectedItemId = R.id.nav_garden
 
         binding.bottomNavigationView.setOnItemSelectedListener { item ->
@@ -86,7 +110,28 @@ class MainActivity : AppCompatActivity() {
             val isMain = destination.id == R.id.mainPagerFragment
             binding.bottomNavigationView.isVisible = isMain
             binding.root.updatePadding(bottom = if (isMain) 0 else navBarHeight)
+            tabBackCallback.isEnabled = isMain
         }
+    }
+
+    private fun requestNotifPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED) return
+
+        val prefs = getSharedPreferences("floravault_prefs", MODE_PRIVATE)
+        if (prefs.getBoolean("notification_permission_asked", false)) return
+
+        prefs.edit().putBoolean("notification_permission_asked", true).apply()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Stay on top of plant care")
+            .setMessage("FloraVault sends reminders when your plants need watering or fertilizing. Allow notifications to get timely alerts.")
+            .setPositiveButton("Allow") { _, _ ->
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            .setNegativeButton("Not now", null)
+            .show()
     }
 
     companion object {

@@ -8,6 +8,8 @@ import com.example.floravault.data.local.Plant
 import com.example.floravault.data.local.PlantDatabase
 import com.google.firebase.auth.FirebaseAuth
 import org.json.JSONObject
+import java.io.IOException
+import java.net.UnknownHostException
 
 object HealthCheckService {
 
@@ -27,6 +29,10 @@ object HealthCheckService {
 
         val responseText = try {
             GeminiService.generateContentWithImage(bitmap, prompt)
+        } catch (e: UnknownHostException) {
+            throw IOException("No internet connection — health analysis requires internet", e)
+        } catch (e: IOException) {
+            throw IOException("No internet connection — health analysis requires internet", e)
         } catch (e: Exception) {
             return buildErrorResult(e.localizedMessage ?: "Analysis failed", plantId, photoUri)
         }

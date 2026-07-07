@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="200dp"
+    android:viewportWidth="280"
+    android:viewportHeight="200">
+
+    <path
+        android:name="vineCenter"
+        android:pathData="M140,195 C141,175 139,155 140,135 C141,115 139,95 140,75 C141,55 139,35 140,15"
+        android:strokeColor="#3d8c57"
+        android:strokeWidth="2.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathStart="0"
+        android:trimPathEnd="0" />
+
+    <path
+        android:name="vineLeft"
+        android:pathData="M140,195 C130,180 112,168 95,150 C78,132 58,112 40,88 C26,70 18,52 16,20"
+        android:strokeColor="#3d8c57"
+        android:strokeWidth="2.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathStart="0"
+        android:trimPathEnd="0" />
+
+    <path
+        android:name="vineRight"
+        android:pathData="M140,195 C150,180 168,168 185,150 C202,132 222,112 240,88 C254,70 262,52 264,20"
+        android:strokeColor="#3d8c57"
+        android:strokeWidth="2.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathStart="0"
+        android:trimPathEnd="0" />
+
+</vector>

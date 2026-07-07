@@ -28,6 +28,7 @@ object GroupNotifBuilder {
 
         val snoozePi = makePi(context, notifId, NotificationActionReceiver.ACTION_SNOOZE_GROUP, group.id, slot = 1)
         val markAllPi = makePi(context, notifId, NotificationActionReceiver.ACTION_MARK_ALL_GROUP, group.id, slot = 2)
+        val dismissPi = makePi(context, notifId, NotificationActionReceiver.ACTION_DISMISSED, group.id, slot = 3)
 
         val builder = NotificationCompat.Builder(context, NotificationChannels.CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_notifications)
@@ -35,6 +36,7 @@ object GroupNotifBuilder {
             .setContentText(bodyText(plants))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(!isChecklistMode)
+            .setDeleteIntent(dismissPi)
             .addAction(0, "⏰ Snooze All", snoozePi)
             .addAction(0, "Mark All Watered ✓", markAllPi)
 

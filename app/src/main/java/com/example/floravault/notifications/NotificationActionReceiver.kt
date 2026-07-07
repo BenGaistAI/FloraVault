@@ -4,10 +4,12 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.example.floravault.data.local.PlantDatabase
+import com.example.floravault.data.local.displayName
 import com.example.floravault.data.repository.PlantRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,55 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 cancelNotif(context, notifId)
             }
 
+            ACTION_DISMISSED -> {
+                if (plantId > 0) {
+                    val plant = repo.getPlantById(plantId) ?: return
+                    when (plant.reminderMode) {
+                        "CYCLE" -> {
+                            val delayDays = when (type) {
+                                ReminderScheduler.TYPE_WATER -> plant.wateringIntervalDays
+                                ReminderScheduler.TYPE_FERTILIZE -> plant.fertilizingIntervalDays
+                                else -> 0
+                            }
+                            val workName = if (type == ReminderScheduler.TYPE_WATER)
+                                "water_plant_$plantId" else "fert_plant_$plantId"
+                            if (delayDays > 0) {
+                                enqueueDelayed(context, workName,
+                                    delayDays * 86_400_000L,
+                                    workDataOf(
+                                        ReminderScheduler.KEY_PLANT_ID to plantId,
+                                        ReminderScheduler.KEY_PLANT_NAME to plant.displayName(),
+                                        ReminderScheduler.KEY_REMINDER_TYPE to type
+                                    )
+                                )
+                            }
+                        }
+                        "TIME_BASED" -> ReminderScheduler.schedulePlantReminders(context, plant)
+                    }
+                } else if (groupId > 0) {
+                    GroupNotifBuilder.clearCheckedState(context, notifId)
+                    val db = PlantDatabase.getInstance(context)
+                    val group = db.plantGroupDao().getGroupById(groupId) ?: return
+                    val plants = db.plantDao().getPlantsByGroupSuspend(groupId)
+                    when (group.reminderMode) {
+                        "CYCLE" -> {
+                            if (group.groupWateringIntervalDays > 0) {
+                                enqueueDelayed(context, "group_$groupId",
+                                    group.groupWateringIntervalDays * 86_400_000L,
+                                    workDataOf(
+                                        ReminderScheduler.KEY_GROUP_ID to groupId,
+                                        ReminderScheduler.KEY_REMINDER_TYPE to ReminderScheduler.TYPE_GROUP_WATER,
+                                        ReminderScheduler.KEY_GROUP_NAME to group.name,
+                                        ReminderScheduler.KEY_PLANT_COUNT to plants.size
+                                    )
+                                )
+                            }
+                        }
+                        "TIME_BASED" -> ReminderScheduler.scheduleGroupReminder(context, group, plants.size)
+                    }
+                }
+            }
+
             // Logs ALL plants in the group, regardless of checklist checked state
             ACTION_MARK_ALL_GROUP -> {
                 if (groupId > 0) {
@@ -107,6 +158,14 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
     }
 
+    private fun enqueueDelayed(context: Context, uniqueName: String, delayMs: Long, data: androidx.work.Data) {
+        val req = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .setInputData(data)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(uniqueName, ExistingWorkPolicy.REPLACE, req)
+    }
+
     private fun cancelNotif(context: Context, notifId: Int) {
         if (notifId > 0) {
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(notifId)
@@ -116,6 +175,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_MARK_DONE = "com.example.floravault.ACTION_MARK_DONE"
         const val ACTION_SNOOZE = "com.example.floravault.ACTION_SNOOZE"
+        const val ACTION_DISMISSED = "com.example.floravault.ACTION_DISMISSED"
         const val ACTION_MARK_ALL_GROUP = "com.example.floravault.ACTION_MARK_ALL_GROUP"
         const val ACTION_SNOOZE_GROUP = "com.example.floravault.ACTION_SNOOZE_GROUP"
 

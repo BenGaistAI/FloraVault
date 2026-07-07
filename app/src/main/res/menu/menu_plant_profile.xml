@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:id="@+id/action_edit_plant"
-        android:title="Edit Plant" />
-    <item
-        android:id="@+id/action_delete_plant"
-        android:title="Delete Plant" />
+    <item android:id="@+id/action_take_photo" android:title="📷 Take Photo" />
+    <item android:id="@+id/action_pick_gallery" android:title="🖼️ Choose from Gallery" />
+    <item android:id="@+id/action_scan_identify" android:title="🔍 Scan &amp; Identify" />
+    <item android:id="@+id/action_edit_photo" android:title="✏️ Edit Photo" />
 </menu>

@@ -7,11 +7,10 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.floravault.BuildConfig
 import com.example.floravault.data.local.LogEntry
 import com.example.floravault.data.local.Plant
-import com.example.floravault.data.remote.GeminiService
 import com.example.floravault.data.repository.PlantRepository
+import com.example.floravault.notifications.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,18 +21,13 @@ class PlantProfileViewModel(
     val plantId: Int
 ) : AndroidViewModel(application) {
 
-    init {
-        GeminiService.init(BuildConfig.GEMINI_API_KEY)
-    }
-
     val plant: LiveData<Plant?> = repository.getPlantByIdLive(plantId)
     val logs: LiveData<List<LogEntry>> = repository.getLogsForPlant(plantId)
 
-    private val _geminiState = MutableLiveData<GeminiState>(GeminiState.Idle)
-    val geminiState: LiveData<GeminiState> = _geminiState
-
     private val _navigateBack = MutableLiveData(false)
     val navigateBack: LiveData<Boolean> = _navigateBack
+
+    val reminderSectionExpanded = MutableLiveData(false)
 
     fun logWatering() = viewModelScope.launch {
         withContext(Dispatchers.IO) { repository.logWatering(plantId) }
@@ -47,23 +41,66 @@ class PlantProfileViewModel(
         withContext(Dispatchers.IO) { repository.logActivity(plantId, action) }
     }
 
-    fun getGeminiAdvice() {
-        val current = plant.value ?: return
-        val prompt = buildGeminiPrompt(current)
-        _geminiState.value = GeminiState.Loading
-        viewModelScope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) { GeminiService.generateContent(prompt) }
-            }
-            result.fold(
-                onSuccess = { advice ->
-                    _geminiState.postValue(GeminiState.Success(advice))
-                    withContext(Dispatchers.IO) { repository.updateGeminiAdvice(plantId, advice) }
-                },
-                onFailure = { e ->
-                    _geminiState.postValue(GeminiState.Error(e.localizedMessage ?: "Failed to get advice"))
-                }
-            )
+    fun updatePlantInfo(
+        nickname: String?,
+        name: String,
+        species: String,
+        sizeGoal: String,
+        lightRequirement: String,
+        wateringIntervalDays: Int,
+        fertilizingIntervalDays: Int,
+        notes: String
+    ) = viewModelScope.launch {
+        val current = plant.value ?: return@launch
+        val updated = current.copy(
+            nickname = nickname?.takeIf { it.isNotBlank() },
+            name = name,
+            species = species,
+            sizeGoal = sizeGoal,
+            lightRequirement = lightRequirement,
+            wateringIntervalDays = wateringIntervalDays,
+            fertilizingIntervalDays = fertilizingIntervalDays,
+            notes = notes
+        )
+        withContext(Dispatchers.IO) { repository.updatePlant(updated) }
+        if (updated.reminderMode != "NONE") {
+            ReminderScheduler.schedulePlantReminders(getApplication(), updated)
+        }
+    }
+
+    fun updatePlantPhoto(photoUri: String) = viewModelScope.launch {
+        val current = plant.value ?: return@launch
+        withContext(Dispatchers.IO) { repository.updatePlant(current.copy(photoUri = photoUri)) }
+    }
+
+    fun updateReminderSettings(
+        reminderMode: String,
+        wateringIntervalDays: Int,
+        fertilizingIntervalDays: Int,
+        waterReminderTimeHour: Int,
+        waterReminderTimeMinute: Int,
+        waterReminderDays: String,
+        fertilizeReminderTimeHour: Int,
+        fertilizeReminderTimeMinute: Int,
+        fertilizeReminderDays: String
+    ) = viewModelScope.launch {
+        val current = plant.value ?: return@launch
+        val updated = current.copy(
+            reminderMode = reminderMode,
+            wateringIntervalDays = wateringIntervalDays,
+            fertilizingIntervalDays = fertilizingIntervalDays,
+            waterReminderTimeHour = waterReminderTimeHour,
+            waterReminderTimeMinute = waterReminderTimeMinute,
+            waterReminderDays = waterReminderDays,
+            fertilizeReminderTimeHour = fertilizeReminderTimeHour,
+            fertilizeReminderTimeMinute = fertilizeReminderTimeMinute,
+            fertilizeReminderDays = fertilizeReminderDays
+        )
+        withContext(Dispatchers.IO) { repository.updatePlant(updated) }
+        if (reminderMode != "NONE") {
+            ReminderScheduler.schedulePlantReminders(getApplication(), updated)
+        } else {
+            ReminderScheduler.cancelPlantReminders(getApplication(), plantId)
         }
     }
 
@@ -75,22 +112,6 @@ class PlantProfileViewModel(
     }
 
     fun onNavigatedBack() { _navigateBack.value = false }
-
-    private fun buildGeminiPrompt(plant: Plant): String =
-        "You are a plant care expert. Give concise, friendly care advice for a " +
-        "${plant.species.ifBlank { plant.name }} plant. " +
-        "The owner wants to ${plant.sizeGoal.lowercase()} it. " +
-        "It needs ${plant.lightRequirement.lowercase()} light. " +
-        "It is watered every ${plant.wateringIntervalDays} days and fertilized every " +
-        "${plant.fertilizingIntervalDays} days. " +
-        "Give 3-4 specific actionable tips. Keep it under 150 words."
-
-    sealed class GeminiState {
-        object Idle : GeminiState()
-        object Loading : GeminiState()
-        data class Success(val advice: String) : GeminiState()
-        data class Error(val message: String) : GeminiState()
-    }
 
     class Factory(
         private val application: Application,
