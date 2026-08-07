@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:menu="@menu/menu_catalog_species_detail" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="24dp"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Hero -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="240dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/ivHeroPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_leaf_placeholder"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.FloraVault.RoundedBottomCorners16" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/gradient_bottom_scrim" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvHeroScientificName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textStyle="bold|italic"
+                        android:textSize="24sp"
+                        android:textColor="@android:color/white"
+                        tools:text="Monstera deliciosa" />
+
+                    <TextView
+                        android:id="@+id/tvHeroCommonName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textStyle="italic"
+                        android:textSize="15sp"
+                        android:textColor="@android:color/white"
+                        android:alpha="0.9"
+                        tools:text="Swiss Cheese Plant" />
+
+                </LinearLayout>
+
+            </FrameLayout>
+
+            <!-- Info card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="16dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Species Info 🔬"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                    <TextView
+                        android:id="@+id/tvInfoCommonName"
+                        style="@style/FloraVault.InfoRow"
+                        tools:text="🌿 Common Name: Swiss Cheese Plant" />
+
+                    <TextView
+                        android:id="@+id/tvInfoScientificName"
+                        style="@style/FloraVault.InfoRow"
+                        android:textStyle="italic"
+                        tools:text="🔬 Scientific Name: Monstera deliciosa" />
+
+                    <TextView
+                        android:id="@+id/tvInfoFamily"
+                        style="@style/FloraVault.InfoRow"
+                        tools:text="🌳 Family: Araceae" />
+
+                    <TextView
+                        android:id="@+id/tvInfoGenus"
+                        style="@style/FloraVault.InfoRow"
+                        tools:text="🌱 Genus: Monstera" />
+
+                    <TextView
+                        android:id="@+id/tvInfoDateIdentified"
+                        style="@style/FloraVault.InfoRow"
+                        tools:text="📅 First Identified: 12 Jan 2026" />
+
+                    <TextView
+                        android:id="@+id/tvInfoLocation"
+                        style="@style/FloraVault.InfoRow"
+                        tools:text="📍 First Location: Bangkok, Thailand" />
+
+                    <TextView
+                        android:id="@+id/tvInfoInGarden"
+                        style="@style/FloraVault.InfoRow"
+                        android:background="?attr/selectableItemBackground"
+                        tools:text="🌿 In Your Garden: Yes — tap to view" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Photos header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/tvPhotosTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    tools:text="My Photos (3) 📸" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddPhoto"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:backgroundTint="@android:color/transparent"
+                    android:contentDescription="Add photo"
+                    app:icon="@drawable/ic_add"
+                    app:iconTint="@color/green_700" />
+
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPhotos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:nestedScrollingEnabled="false"
+                tools:listitem="@layout/item_catalog_photo" />
+
+            <LinearLayout
+                android:id="@+id/emptyPhotosState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="32dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="No photos yet"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddPhotoEmpty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Add Photo" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

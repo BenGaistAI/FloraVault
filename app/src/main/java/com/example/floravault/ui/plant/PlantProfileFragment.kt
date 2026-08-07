@@ -35,6 +35,7 @@ import com.example.floravault.databinding.FragmentPlantProfileBinding
 import com.example.floravault.notifications.ReminderScheduler
 import com.example.floravault.ui.editor.PhotoEditorFragment
 import com.example.floravault.ui.home.HomeViewModel
+import com.example.floravault.ui.settings.PrivacySettings
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -409,6 +410,7 @@ class PlantProfileFragment : Fragment() {
         binding.tvInfoScientificName.text = "🔬 Scientific Name: ${plant.species.ifBlank { "Unknown" }}"
         binding.tvInfoLight.text = "☀️ Light: ${plant.lightRequirement}"
         binding.tvInfoGoal.text = "📏 Goal: ${plant.sizeGoal}"
+        binding.tvInfoAdded.isVisible = PrivacySettings.showDatesInPlants(requireContext())
         binding.tvInfoAdded.text = "📅 Added: ${formatDate(plant.dateAdded)}"
         binding.tvInfoNotes.text = if (plant.notes.isBlank()) "📝 No notes added"
             else "📝 ${plant.notes}"

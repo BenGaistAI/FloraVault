@@ -81,6 +81,9 @@ dependencies {
     // Google Sign-In
     implementation(libs.play.services.auth)
 
+    // Location (Catalog geotagging)
+    implementation(libs.play.services.location)
+
     // ViewPager2
     implementation(libs.androidx.viewpager2)
 

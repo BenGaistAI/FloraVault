@@ -65,6 +65,10 @@ class HomeFragment : Fragment() {
 
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_catalog -> {
+                    findNavController().navigate(R.id.catalogFragment)
+                    true
+                }
                 R.id.action_sort -> {
                     showSortDialog()
                     true

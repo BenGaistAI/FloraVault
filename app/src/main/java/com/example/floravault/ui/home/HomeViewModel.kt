@@ -13,6 +13,7 @@ import com.example.floravault.data.local.Plant
 import com.example.floravault.data.local.PlantDatabase
 import com.example.floravault.data.local.PlantGroup
 import com.example.floravault.data.local.displayName
+import com.example.floravault.data.repository.CatalogRepository
 import com.example.floravault.data.repository.PlantRepository
 import com.example.floravault.notifications.ReminderScheduler
 import com.google.firebase.auth.FirebaseAuth
@@ -34,6 +35,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val auth = FirebaseAuth.getInstance()
     private val db = PlantDatabase.getInstance(application)
     val repository = PlantRepository(db.plantDao(), db.logEntryDao(), db.plantGroupDao())
+    val catalogRepository = CatalogRepository(db.catalogDao())
     private val prefs = application.getSharedPreferences("floravault_prefs", Context.MODE_PRIVATE)
 
     private val _currentUid = MutableLiveData<String?>(auth.currentUser?.uid)
@@ -119,6 +121,31 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun deletePlant(plant: Plant) = viewModelScope.launch { repository.deletePlant(plant) }
     fun logActivity(plantId: Int, action: String) = viewModelScope.launch {
         repository.logActivity(plantId, action)
+    }
+
+    // ── Catalog ───────────────────────────────────────────────────────────────
+
+    fun addToCatalog(
+        scientificName: String,
+        commonName: String,
+        photoUri: String,
+        fromGarden: Boolean,
+        familyName: String = "",
+        genusName: String = "",
+        latitude: Double? = null,
+        longitude: Double? = null,
+        locationName: String? = null,
+        onComplete: (isNewSpecies: Boolean, speciesLabel: String) -> Unit = { _, _ -> }
+    ) {
+        if (scientificName.isBlank()) return
+        viewModelScope.launch {
+            val existedBefore = catalogRepository.speciesExists(scientificName)
+            catalogRepository.addToCatalog(
+                scientificName, commonName, familyName, genusName,
+                photoUri, latitude, longitude, locationName, fromGarden
+            )
+            onComplete(!existedBefore, commonName.ifBlank { scientificName })
+        }
     }
 
     // ── Sort ──────────────────────────────────────────────────────────────────

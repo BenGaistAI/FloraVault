@@ -681,6 +681,7 @@ class AddPlantFragment : Fragment() {
             lifecycleScope.launch {
                 ReminderScheduler.schedulePlantReminders(requireContext(), updated)
             }
+            addToCatalogSilently(updated.species, photoUri)
         } else {
             val plant = Plant(
                 nickname = nickname,
@@ -701,11 +702,23 @@ class AddPlantFragment : Fragment() {
                 fertilizeReminderDays = fertDays
             )
             viewModel.insertPlant(plant) // triggers lastInsertedPlant → schedules reminder
+            addToCatalogSilently(plant.species, photoUri)
         }
 
         binding.btnSavePlant.setText(R.string.btn_saved)
         binding.btnSavePlant.isEnabled = false
         binding.root.postDelayed({ findNavController().navigateUp() }, 600)
+    }
+
+    private fun addToCatalogSilently(species: String, photoUri: String) {
+        val scientificName = species.trim().takeIf { it.isNotBlank() } ?: return
+        if (photoUri.isBlank()) return
+        viewModel.addToCatalog(
+            scientificName = scientificName,
+            commonName = scientificName,
+            photoUri = photoUri,
+            fromGarden = true
+        )
     }
 
     override fun onDestroyView() {

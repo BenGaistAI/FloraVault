@@ -9,6 +9,7 @@ import androidx.lifecycle.map
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import com.example.floravault.data.local.PlantDatabase
+import com.example.floravault.data.repository.CatalogRepository
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.auth.EmailAuthProvider
@@ -31,6 +32,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val auth = FirebaseAuth.getInstance()
     private val dbRef = FirebaseDatabase.getInstance().reference
     private val dao = PlantDatabase.getInstance(application).plantDao()
+    private val catalogRepository = CatalogRepository(PlantDatabase.getInstance(application).catalogDao())
     private val prefs = application.getSharedPreferences("floravault_prefs", android.content.Context.MODE_PRIVATE)
 
     // Returns a prefs key namespaced to the current user so accounts never share data.
@@ -222,12 +224,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         // Clear in-memory state only — Room plants are kept on-device so they are
         // immediately visible when the user signs back in (before Firebase sync completes).
         // Account isolation is enforced by userId-scoped queries, not by deleting rows.
+        // The Catalog is the exception: it is explicitly cleared from Room on sign-out.
+        val uid = auth.currentUser?.uid
         _nickname.value = ""
         _favoritePlantType.value = ""
         _displayName.value = ""
         _email.value = ""
         _photoUrl.value = null
         _currentUid.value = null
+        if (uid != null) {
+            viewModelScope.launch(Dispatchers.IO) { catalogRepository.clearCatalogForUser(uid) }
+        }
         GoogleSignIn.getClient(
             getApplication(),
             GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
@@ -241,7 +248,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val uid = user.uid
         _isLoading.value = true
         dbRef.child("users").child(uid).removeValue().addOnCompleteListener {
-            viewModelScope.launch(Dispatchers.IO) { dao.deleteAllPlantsForUser(uid) }
+            viewModelScope.launch(Dispatchers.IO) {
+                dao.deleteAllPlantsForUser(uid)
+                catalogRepository.clearCatalogForUser(uid)
+            }
             user.delete()
                 .addOnSuccessListener {
                     GoogleSignIn.getClient(

@@ -3,9 +3,12 @@ package com.example.floravault.ui.settings
 import android.Manifest
 import android.content.Context
 import android.content.DialogInterface
+import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.util.Patterns
 import android.view.LayoutInflater
@@ -47,6 +50,17 @@ class SettingsFragment : Fragment() {
     private val homeViewModel: HomeViewModel by activityViewModels()
 
     private var cameraImageUri: Uri? = null
+    private lateinit var prefs: SharedPreferences
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            prefs.edit().putBoolean("location_feature_enabled", true).apply()
+            Snackbar.make(binding.root, "Location enabled! 📍", Snackbar.LENGTH_SHORT).show()
+        }
+        updateLocationUI()
+    }
 
     private val galleryLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -75,9 +89,17 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        prefs = requireContext().getSharedPreferences("floravault_prefs", Context.MODE_PRIVATE)
         observeViewModel()
         setupClickListeners()
         setupNotificationsSwitch()
+        setupLocationSection()
+        setupPrivacySection()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::prefs.isInitialized) updateLocationUI()
     }
 
     // ── Observers ─────────────────────────────────────────────────────────────
@@ -237,6 +259,145 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    // ── Location ──────────────────────────────────────────────────────────────
+
+    private fun setupLocationSection() {
+        updateLocationUI()
+
+        binding.rowLocationAccess.setOnClickListener {
+            val isGranted = ContextCompat.checkSelfPermission(
+                requireContext(),
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            val featureEnabled = prefs.getBoolean("location_feature_enabled", true)
+
+            if (isGranted && featureEnabled) {
+                // Currently ON — show disable dialog
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Disable Location?")
+                    .setMessage(
+                        "FloraVault will stop recording where you identify plants. " +
+                        "You can re-enable this anytime."
+                    )
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Disable") { _, _ ->
+                        prefs.edit().putBoolean("location_feature_enabled", false).apply()
+                        updateLocationUI()
+                    }
+                    .show()
+            } else {
+                // Currently OFF — try to enable
+                if (shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                    // Show rationale then request
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Location Access 📍")
+                        .setMessage(
+                            "FloraVault uses your location to record where you discovered " +
+                            "plants. Your location is never shared."
+                        )
+                        .setNegativeButton("Not Now", null)
+                        .setPositiveButton("Allow") { _, _ ->
+                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                        .show()
+                } else if (!isGranted) {
+                    // Check if permanently denied
+                    val askedBefore = prefs.getBoolean("location_permission_asked", false)
+                    if (askedBefore) {
+                        // Permanently denied — send to settings
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle("Location Permission Required")
+                            .setMessage(
+                                "You've previously denied location access. Please enable it " +
+                                "in your device Settings."
+                            )
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Open Settings") { _, _ ->
+                                startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", requireContext().packageName, null)
+                                    )
+                                )
+                            }
+                            .show()
+                    } else {
+                        prefs.edit().putBoolean("location_permission_asked", true).apply()
+                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                    }
+                } else {
+                    // Permission granted but feature disabled — re-enable
+                    prefs.edit().putBoolean("location_feature_enabled", true).apply()
+                    updateLocationUI()
+                }
+            }
+        }
+
+        binding.tvLocationPrecisionValue.text = prefs.getString("location_precision", "Precise")
+
+        binding.rowLocationPrecision.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Location Precision")
+                .setSingleChoiceItems(
+                    arrayOf("Precise (city + country)", "Approximate (country only)"),
+                    if (prefs.getString("location_precision", "Precise") == "Precise") 0 else 1
+                ) { dialog, which ->
+                    val value = if (which == 0) "Precise" else "Approximate"
+                    prefs.edit().putString("location_precision", value).apply()
+                    binding.tvLocationPrecisionValue.text = value
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+    }
+
+    private fun updateLocationUI() {
+        val isGranted = ContextCompat.checkSelfPermission(
+            requireContext(),
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val featureEnabled = prefs.getBoolean("location_feature_enabled", true)
+        val isOn = isGranted && featureEnabled
+
+        binding.switchLocation.isChecked = isOn
+        binding.tvLocationSubtitle.text = when {
+            isOn -> "Location is enabled ✓"
+            !isGranted && prefs.getBoolean("location_permission_asked", false) ->
+                "Open Settings to enable location"
+            else -> "Tap to enable location access"
+        }
+        binding.tvLocationSubtitle.setTextColor(
+            ContextCompat.getColor(
+                requireContext(),
+                if (isOn) R.color.green_600 else android.R.color.darker_gray
+            )
+        )
+        binding.layoutLocationSubItems.visibility = if (isOn) View.VISIBLE else View.GONE
+    }
+
+    // ── Privacy ───────────────────────────────────────────────────────────────
+
+    private fun setupPrivacySection() {
+        binding.switchPrivacyLocationCatalog.isChecked = prefs.getBoolean("privacy_show_location", true)
+        binding.switchPrivacyDatesCatalog.isChecked = prefs.getBoolean("privacy_show_dates", true)
+        binding.switchPrivacyLocationPlants.isChecked = prefs.getBoolean("privacy_show_plant_location", true)
+        binding.switchPrivacyDatesPlants.isChecked = prefs.getBoolean("privacy_show_plant_dates", true)
+
+        binding.switchPrivacyLocationCatalog.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("privacy_show_location", isChecked).apply()
+        }
+        binding.switchPrivacyDatesCatalog.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("privacy_show_dates", isChecked).apply()
+        }
+        binding.switchPrivacyLocationPlants.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("privacy_show_plant_location", isChecked).apply()
+        }
+        binding.switchPrivacyDatesPlants.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("privacy_show_plant_dates", isChecked).apply()
+        }
+    }
+
     private fun showManageGroupsDialog() {
         val groups = homeViewModel.allGroups.value ?: emptyList()
         if (groups.isEmpty()) {
@@ -385,15 +546,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showAboutDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("FloraVault")
-            .setMessage(
-                "Version 1.0.0\n\n" +
-                "Your personal plant companion. Identify plants, track your garden, " +
-                "detect diseases, and get AI-powered care recommendations."
-            )
-            .setPositiveButton("OK", null)
-            .show()
+        AboutDialogFragment().show(childFragmentManager, AboutDialogFragment.TAG)
     }
 
     private fun showSignOutDialog() {

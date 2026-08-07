@@ -65,15 +65,27 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:text="Scan Again" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCatalog"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
+            android:text="📚 Catalog"
+            android:textColor="@color/green_700"
+            app:strokeColor="@color/green_500" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAddToGarden"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:text="Add to Garden" />
 
     </LinearLayout>

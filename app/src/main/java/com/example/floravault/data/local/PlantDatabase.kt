@@ -16,9 +16,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 //   6 → reminder fields on plants + plant_groups
 //   7 → nickname column on plants
 //   8 → symbol column on plant_groups
+//   9 → catalog_species + catalog_photos tables added (Plant Catalog feature)
 @Database(
-    entities = [Plant::class, LogEntry::class, PlantGroup::class],
-    version = 8,
+    entities = [Plant::class, LogEntry::class, PlantGroup::class, CatalogSpecies::class, CatalogPhoto::class],
+    version = 9,
     exportSchema = false
 )
 abstract class PlantDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class PlantDatabase : RoomDatabase() {
     abstract fun plantDao(): PlantDao
     abstract fun logEntryDao(): LogEntryDao
     abstract fun plantGroupDao(): PlantGroupDao
+    abstract fun catalogDao(): CatalogDao
 
     companion object {
         @Volatile
@@ -80,6 +82,45 @@ abstract class PlantDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS catalog_species (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        userId TEXT NOT NULL,
+                        scientificName TEXT NOT NULL,
+                        commonName TEXT NOT NULL,
+                        familyName TEXT NOT NULL,
+                        genusName TEXT NOT NULL,
+                        profilePhotoUri TEXT NOT NULL,
+                        dateFirstIdentified INTEGER NOT NULL,
+                        locationLatitude REAL,
+                        locationLongitude REAL,
+                        locationName TEXT,
+                        inGarden INTEGER NOT NULL DEFAULT 0,
+                        photoCount INTEGER NOT NULL DEFAULT 0
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS catalog_photos (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        speciesId INTEGER NOT NULL,
+                        userId TEXT NOT NULL,
+                        photoUri TEXT NOT NULL,
+                        dateTaken INTEGER NOT NULL,
+                        locationLatitude REAL,
+                        locationLongitude REAL,
+                        locationName TEXT,
+                        isProfilePhoto INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY(speciesId) REFERENCES catalog_species(id) ON DELETE CASCADE
+                    )"""
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_catalog_photos_speciesId ON catalog_photos(speciesId)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): PlantDatabase =
             INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(
@@ -87,7 +128,9 @@ abstract class PlantDatabase : RoomDatabase() {
                     PlantDatabase::class.java,
                     "flora_vault_db"
                 )
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(
+                        MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9
+                    )
                     .fallbackToDestructiveMigration()
                     .build().also { INSTANCE = it }
             }

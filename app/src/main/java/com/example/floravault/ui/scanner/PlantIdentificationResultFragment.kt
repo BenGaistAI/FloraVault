@@ -1,5 +1,6 @@
 package com.example.floravault.ui.scanner
 
+import android.Manifest
 import android.graphics.Color
 import android.os.Bundle
 import android.util.TypedValue
@@ -7,19 +8,26 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.floravault.R
 import com.example.floravault.data.remote.PlantNetResponse
 import com.example.floravault.data.remote.PlantResult
 import com.example.floravault.databinding.FragmentPlantIdentificationResultBinding
+import com.example.floravault.location.CatalogLocationHelper
+import com.example.floravault.ui.home.HomeViewModel
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 import java.io.File
 
 class PlantIdentificationResultFragment : Fragment() {
@@ -27,7 +35,13 @@ class PlantIdentificationResultFragment : Fragment() {
     private var _binding: FragmentPlantIdentificationResultBinding? = null
     private val binding get() = _binding!!
 
+    private val homeViewModel: HomeViewModel by activityViewModels()
+
     private var selectedResult: PlantResult? = null
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { /* proceed regardless — addToCatalog() falls back to null location if denied */ }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -195,6 +209,11 @@ class PlantIdentificationResultFragment : Fragment() {
         binding.btnBack.setOnClickListener { findNavController().navigateUp() }
         binding.btnScanAgain.setOnClickListener { findNavController().navigateUp() }
 
+        binding.btnCatalog.setOnClickListener {
+            requestLocationPermissionIfNeeded()
+            addSelectedResultToCatalog()
+        }
+
         if (returnToCaller) {
             binding.btnAddToGarden.text = "Apply to Plant"
             binding.btnAddToGarden.setOnClickListener {
@@ -214,6 +233,7 @@ class PlantIdentificationResultFragment : Fragment() {
             }
         } else {
             binding.btnAddToGarden.setOnClickListener {
+                requestLocationPermissionIfNeeded()
                 val result = selectedResult
                 val bundle = Bundle().apply {
                     putString(ARG_PREFILL_NAME, result?.species?.commonNames?.firstOrNull()
@@ -225,6 +245,48 @@ class PlantIdentificationResultFragment : Fragment() {
             }
         }
     }
+
+    private fun requestLocationPermissionIfNeeded() {
+        val hasFine = ContextCompat.checkSelfPermission(
+            requireContext(), Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!hasFine && !hasCoarse) {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
+
+    private fun addSelectedResultToCatalog() {
+        val result = selectedResult ?: return
+        val imagePath = arguments?.getString(ARG_IMAGE_PATH)?.takeIf { it.isNotBlank() } ?: return
+        val scientificName = result.species.scientificName.takeIf { it.isNotBlank() } ?: return
+
+        lifecycleScope.launch {
+            val (lat, lng, locationName) = CatalogLocationHelper.getCurrentLocationName(requireContext())
+            homeViewModel.addToCatalog(
+                scientificName = scientificName,
+                commonName = result.species.commonNames.firstOrNull() ?: scientificName,
+                familyName = result.species.family.name,
+                genusName = result.species.genus.name,
+                photoUri = imagePath,
+                latitude = lat,
+                longitude = lng,
+                locationName = locationName,
+                fromGarden = false
+            ) { isNewSpecies, speciesLabel ->
+                if (!isBinding()) return@addToCatalog
+                val message = if (isNewSpecies) "Added to your catalog! 📚"
+                else "New photo added to $speciesLabel in your catalog!"
+                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun isBinding() = _binding != null
 
     private fun resolveAttrColor(attrResId: Int): Int {
         val typedValue = TypedValue()

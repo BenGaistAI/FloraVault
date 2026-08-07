@@ -254,4 +254,27 @@
         android:label="Group Settings"
         tools:layout="@layout/fragment_group_settings" />
 
+    <!-- ── Plant Catalog ──────────────────────────────────────────── -->
+
+    <fragment
+        android:id="@+id/catalogFragment"
+        android:name="com.example.floravault.ui.catalog.CatalogFragment"
+        android:label="Plant Catalog"
+        tools:layout="@layout/fragment_catalog">
+        <action
+            android:id="@+id/action_catalog_to_species_detail"
+            app:destination="@id/catalogSpeciesDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/catalogSpeciesDetailFragment"
+        android:name="com.example.floravault.ui.catalog.CatalogSpeciesDetailFragment"
+        android:label="Species Detail"
+        tools:layout="@layout/fragment_catalog_species_detail">
+        <argument
+            android:name="speciesId"
+            app:argType="long"
+            android:defaultValue="-1L" />
+    </fragment>
+
 </navigation>
