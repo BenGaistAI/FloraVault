@@ -30,11 +30,16 @@ object HealthCheckService {
         val responseText = try {
             GeminiService.generateContentWithImage(bitmap, prompt)
         } catch (e: UnknownHostException) {
-            throw IOException("No internet connection — health analysis requires internet", e)
+            android.util.Log.e("HEALTH_CHECK", "UnknownHostException: ${e.message}", e)
+            throw IOException("No internet connection", e)
         } catch (e: IOException) {
-            throw IOException("No internet connection — health analysis requires internet", e)
+            android.util.Log.e("HEALTH_CHECK", "IOException: ${e.message}", e)
+            throw IOException("No internet connection", e)
         } catch (e: Exception) {
-            return buildErrorResult(e.localizedMessage ?: "Analysis failed", plantId, photoUri)
+            android.util.Log.e("HEALTH_CHECK",
+                "Exception type: ${e.javaClass.name}, message: ${e.message}", e)
+            return buildErrorResult(
+                e.localizedMessage ?: e.javaClass.simpleName, plantId, photoUri)
         }
 
         return try {

@@ -100,11 +100,6 @@ class PlantScannerFragment : Fragment() {
             v.updatePadding(bottom = bars.bottom + 12)
             insets
         }
-        ViewCompat.setOnApplyWindowInsetsListener(binding.toolbar) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.updatePadding(top = bars.top)
-            insets
-        }
     }
 
     private fun checkCameraPermission() {
@@ -280,7 +275,7 @@ class PlantScannerFragment : Fragment() {
         R.id.chipFruit -> "fruit"
         R.id.chipBark -> "bark"
         R.id.chipAuto -> "auto"
-        else -> "leaf"
+        else -> "auto"
     }
 
     private fun observeViewModel() {

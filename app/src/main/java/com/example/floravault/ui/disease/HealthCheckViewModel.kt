@@ -2,6 +2,7 @@ package com.example.floravault.ui.disease
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -27,7 +28,8 @@ class HealthCheckViewModel : ViewModel() {
     val uiState: LiveData<UiState> = _uiState
 
     init {
-        GeminiService.init(BuildConfig.GEMINI_API_KEY)
+        Log.d("GEMINI", "Key length: ${BuildConfig.GEMINI_API_KEY.length}")
+        GeminiService.init(BuildConfig.OPENAI_API_KEY)
     }
 
     fun analyzeHealth(context: Context, bitmap: Bitmap, plantId: Int?, imagePath: String) {

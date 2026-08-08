@@ -82,6 +82,7 @@ class DiseaseDetectorFragment : Fragment() {
         cameraExecutor = Executors.newSingleThreadExecutor()
 
         applyWindowInsets()
+        binding.scannerOverlay.setAccentColor(ContextCompat.getColor(requireContext(), R.color.pink_400))
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         binding.btnCapture.setOnClickListener { takePhoto() }
         binding.btnGallery.setOnClickListener { openGallery() }
@@ -101,11 +102,6 @@ class DiseaseDetectorFragment : Fragment() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.bottomPanel) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.updatePadding(bottom = bars.bottom + 12)
-            insets
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(binding.toolbar) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.updatePadding(top = bars.top)
             insets
         }
     }

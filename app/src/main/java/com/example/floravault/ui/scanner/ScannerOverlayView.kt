@@ -102,6 +102,12 @@ class ScannerOverlayView @JvmOverloads constructor(
         canvas.restore()
     }
 
+    fun setAccentColor(color: Int) {
+        cornerPaint.color = color
+        scanLinePaint.color = (color and 0x00FFFFFF) or (0x99 shl 24)
+        invalidate()
+    }
+
     fun startScanning() {
         if (!animator.isRunning) animator.start()
     }

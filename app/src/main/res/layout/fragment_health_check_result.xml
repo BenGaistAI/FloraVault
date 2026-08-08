@@ -60,23 +60,23 @@
 
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/progressHealthScore"
-                        android:layout_width="68dp"
+                        android:layout_width="35dp"
                         android:layout_height="68dp"
                         android:layout_gravity="center"
-                        app:trackThickness="6dp"
+                        app:trackColor="#44FFFFFF"
                         app:trackCornerRadius="3dp"
-                        app:trackColor="#44FFFFFF" />
+                        app:trackThickness="6dp" />
 
                     <TextView
                         android:id="@+id/tvHealthScore"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="1dp"
+                        android:layout_height="20dp"
                         android:layout_gravity="center"
-                        android:textAppearance="?attr/textAppearanceTitleMedium"
-                        android:textStyle="bold"
-                        android:textColor="@android:color/white"
                         android:shadowColor="#88000000"
-                        android:shadowRadius="2" />
+                        android:shadowRadius="2"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="@android:color/white"
+                        android:textStyle="bold" />
                 </FrameLayout>
             </FrameLayout>
 

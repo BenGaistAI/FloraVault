@@ -43,7 +43,7 @@
         android:background="@android:color/transparent"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@android:color/white"
-        app:title="Identify Plant"
+        app:title="Identify Plant 🔎"
         app:titleTextColor="@android:color/white"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -68,7 +68,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="12dp"
-            android:text="Point camera at a plant to identify"
+            android:text="🔎 Point camera at a plant to identify"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="#CCFFFFFF" />
 
@@ -89,12 +89,19 @@
                 app:selectionRequired="true">
 
                 <com.google.android.material.chip.Chip
+                    android:id="@+id/chipAuto"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🌱 Auto"
+                    android:checked="true" />
+
+                <com.google.android.material.chip.Chip
                     android:id="@+id/chipLeaf"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🍃 Leaf"
-                    android:checked="true" />
+                    android:text="🍃 Leaf" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipFlower"
@@ -116,13 +123,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="🌳 Bark" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipAuto"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🌱 Auto" />
 
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
@@ -229,7 +229,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Identifying plant…"
+                    android:text="🔎 Identifying plant…"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:gravity="center" />
 

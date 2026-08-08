@@ -28,9 +28,9 @@
         android:layout_width="0dp"
         android:layout_height="120dp"
         android:background="@drawable/gradient_top_scrim"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -39,7 +39,7 @@
         android:background="@android:color/transparent"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@android:color/white"
-        app:title="Health Check 🔍"
+        app:title="Health Check 💚"
         app:titleTextColor="@android:color/white"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -78,7 +78,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="20dp"
-            android:text="Point camera at your plant for a health analysis"
+            android:text="💚 Point camera at your plant for a health check"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="#CCFFFFFF" />
 
@@ -177,7 +177,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Analyzing plant health…"
+                    android:text="💚 Analyzing plant health…"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textStyle="bold"
                     android:gravity="center" />
@@ -186,7 +186,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Gemini is examining your plant"
+                    android:text="Caring for your plant…"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:gravity="center" />
