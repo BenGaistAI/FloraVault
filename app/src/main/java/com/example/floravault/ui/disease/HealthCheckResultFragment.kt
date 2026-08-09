@@ -187,14 +187,22 @@ class HealthCheckResultFragment : Fragment() {
     }
 
     private fun bindButtons(r: HealthCheckResult) {
-        if (r.plantId != null && r.plantId != -1) {
-            binding.btnSaveToLog.isVisible = true
-            binding.btnSaveToLog.setOnClickListener { saveToLog(r) }
-        }
+        val fromHistory = arguments?.getBoolean(ARG_FROM_HISTORY, false) ?: false
 
-        binding.btnCheckAgain.setOnClickListener {
-            val popped = findNavController().popBackStack(R.id.diseaseDetectorFragment, false)
-            if (!popped) findNavController().navigateUp()
+        if (fromHistory) {
+            binding.btnSaveToLog.isVisible = false
+            binding.btnCheckAgain.isVisible = false
+        } else {
+            if (r.plantId != null && r.plantId != -1) {
+                binding.btnSaveToLog.isVisible = true
+                binding.btnSaveToLog.setOnClickListener { saveToLog(r) }
+            }
+
+            binding.btnCheckAgain.isVisible = true
+            binding.btnCheckAgain.setOnClickListener {
+                val popped = findNavController().popBackStack(R.id.diseaseDetectorFragment, false)
+                if (!popped) findNavController().navigateUp()
+            }
         }
 
         binding.btnShare.setOnClickListener { shareResults(r) }
@@ -210,6 +218,10 @@ class HealthCheckResultFragment : Fragment() {
                     plantId = r.plantId!!,
                     action = "Health Check: ${r.overallHealth}",
                     notes = notes
+                )
+                homeViewModel.repository.updateHealthStatus(
+                    plantId = r.plantId!!,
+                    isHealthy = r.overallHealth == "Healthy"
                 )
             }
         }
@@ -246,7 +258,7 @@ class HealthCheckResultFragment : Fragment() {
             r.prevention.forEach { sb.appendLine("  • $it") }
         }
         sb.appendLine()
-        sb.appendLine("Analyzed by FloraVault via Gemini AI")
+        sb.appendLine("Analyzed by FloraVault AI")
         startActivity(Intent.createChooser(
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -283,5 +295,6 @@ class HealthCheckResultFragment : Fragment() {
 
     companion object {
         const val ARG_RESULT_JSON = "result_json"
+        const val ARG_FROM_HISTORY = "fromHistory"
     }
 }

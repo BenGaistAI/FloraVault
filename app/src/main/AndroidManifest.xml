@@ -93,6 +93,11 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Google Maps SDK (Supplies Shopping Assistant — store results map) -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+
     </application>
 
 </manifest>

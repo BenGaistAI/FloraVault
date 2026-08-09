@@ -27,7 +27,14 @@ object CatalogLocationHelper {
         return Triple(location.latitude, location.longitude, locationName)
     }
 
-    private fun hasLocationPermission(context: Context): Boolean =
+    /** Raw lat/lng without reverse-geocoding — null if permission missing or location unavailable. */
+    suspend fun getCurrentLatLng(context: Context): Pair<Double, Double>? {
+        if (!hasLocationPermission(context)) return null
+        val location = getLastLocation(context) ?: return null
+        return location.latitude to location.longitude
+    }
+
+    fun hasLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==

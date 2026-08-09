@@ -37,6 +37,8 @@ class PlantRepository(
 
     fun getPlantsForUser(userId: String): LiveData<List<Plant>> = dao.getAllPlants(userId)
 
+    suspend fun getPlantsForUserSuspend(userId: String): List<Plant> = dao.getAllPlantsSuspend(userId)
+
     fun getGroupsForUser(userId: String): LiveData<List<PlantGroup>> = groupDao.getAllGroups(userId)
 
     fun getPlantByIdLive(id: Int): LiveData<Plant?> {
@@ -100,9 +102,14 @@ class PlantRepository(
         pushLogToFirebase(entry.copy(id = id))
     }
 
-    suspend fun updateGeminiAdvice(plantId: Int, advice: String) {
+    suspend fun updateAiAdvice(plantId: Int, advice: String) {
         val plant = getPlantById(plantId) ?: return
-        updatePlant(plant.copy(geminiAdvice = advice))
+        updatePlant(plant.copy(aiAdvice = advice))
+    }
+
+    suspend fun updateHealthStatus(plantId: Int, isHealthy: Boolean) {
+        val plant = getPlantById(plantId) ?: return
+        updatePlant(plant.copy(isHealthy = isHealthy))
     }
 
     suspend fun clearUserData(uid: String) {
@@ -262,7 +269,7 @@ class PlantRepository(
                     ?: "Partial shade",
                 notes = child("notes").getValue(String::class.java) ?: "",
                 isHealthy = child("isHealthy").getValue(Boolean::class.java) ?: true,
-                geminiAdvice = child("geminiAdvice").getValue(String::class.java) ?: "",
+                aiAdvice = child("aiAdvice").getValue(String::class.java) ?: "",
                 groupId = (child("groupId").value as? Number)?.toLong(),
                 reminderMode = child("reminderMode").getValue(String::class.java) ?: "NONE",
                 waterReminderTimeHour = (child("waterReminderTimeHour").value as? Number)?.toInt() ?: 9,
@@ -314,7 +321,7 @@ private fun Plant.toMap(): Map<String, Any?> = mapOf(
     "lightRequirement" to lightRequirement,
     "notes" to notes,
     "isHealthy" to isHealthy,
-    "geminiAdvice" to geminiAdvice,
+    "aiAdvice" to aiAdvice,
     "groupId" to groupId,
     "reminderMode" to reminderMode,
     "waterReminderTimeHour" to waterReminderTimeHour,

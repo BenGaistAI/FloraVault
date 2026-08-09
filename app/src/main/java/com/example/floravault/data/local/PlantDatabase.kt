@@ -17,9 +17,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 //   7 → nickname column on plants
 //   8 → symbol column on plant_groups
 //   9 → catalog_species + catalog_photos tables added (Plant Catalog feature)
+//   10 → plants.geminiAdvice renamed to aiAdvice (AI provider is no longer named in the schema)
+//   11 → supplies_cache table added (Plant Supplies Shopping Assistant feature)
 @Database(
-    entities = [Plant::class, LogEntry::class, PlantGroup::class, CatalogSpecies::class, CatalogPhoto::class],
-    version = 9,
+    entities = [Plant::class, LogEntry::class, PlantGroup::class, CatalogSpecies::class, CatalogPhoto::class, SuppliesCache::class],
+    version = 11,
     exportSchema = false
 )
 abstract class PlantDatabase : RoomDatabase() {
@@ -28,6 +30,7 @@ abstract class PlantDatabase : RoomDatabase() {
     abstract fun logEntryDao(): LogEntryDao
     abstract fun plantGroupDao(): PlantGroupDao
     abstract fun catalogDao(): CatalogDao
+    abstract fun suppliesCacheDao(): SuppliesCacheDao
 
     companion object {
         @Volatile
@@ -121,6 +124,29 @@ abstract class PlantDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE plants RENAME COLUMN geminiAdvice TO aiAdvice")
+            }
+        }
+
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS supplies_cache (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        userId TEXT NOT NULL,
+                        gardenHash TEXT NOT NULL,
+                        suggestionsJson TEXT NOT NULL,
+                        lastUpdated INTEGER NOT NULL
+                    )"""
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_supplies_cache_userId ON supplies_cache(userId)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): PlantDatabase =
             INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(
@@ -129,7 +155,8 @@ abstract class PlantDatabase : RoomDatabase() {
                     "flora_vault_db"
                 )
                     .addMigrations(
-                        MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9
+                        MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+                        MIGRATION_9_10, MIGRATION_10_11
                     )
                     .fallbackToDestructiveMigration()
                     .build().also { INSTANCE = it }

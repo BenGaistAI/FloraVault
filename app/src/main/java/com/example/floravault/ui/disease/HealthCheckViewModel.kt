@@ -9,7 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.floravault.BuildConfig
 import com.example.floravault.data.local.HealthCheckResult
-import com.example.floravault.data.remote.GeminiService
+import com.example.floravault.data.remote.AiService
 import com.example.floravault.data.remote.HealthCheckService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,8 +28,8 @@ class HealthCheckViewModel : ViewModel() {
     val uiState: LiveData<UiState> = _uiState
 
     init {
-        Log.d("GEMINI", "Key length: ${BuildConfig.GEMINI_API_KEY.length}")
-        GeminiService.init(BuildConfig.OPENAI_API_KEY)
+        Log.d("AI_SERVICE", "Key length: ${BuildConfig.OPENAI_API_KEY.length}")
+        AiService.init(BuildConfig.OPENAI_API_KEY)
     }
 
     fun analyzeHealth(context: Context, bitmap: Bitmap, plantId: Int?, imagePath: String) {

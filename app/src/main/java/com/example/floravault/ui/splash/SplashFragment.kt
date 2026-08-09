@@ -268,6 +268,8 @@ class SplashFragment : Fragment() {
                 R.id.loginFragment,
                 null,
                 NavOptions.Builder()
+                    .setEnterAnim(R.anim.fade_in)
+                    .setExitAnim(R.anim.fade_out)
                     .setPopUpTo(R.id.splashFragment, inclusive = true)
                     .build()
             )

@@ -134,13 +134,13 @@ class SettingsFragment : Fragment() {
             binding.dividerChangeEmail.visibility = v
         }
 
-        viewModel.nickname.observe(viewLifecycleOwner) { nick ->
-            binding.tvNicknameValue.text = nick.ifEmpty { "Not set" }
-        }
-
         viewModel.favoritePlantType.observe(viewLifecycleOwner) { type ->
             binding.tvFavoritePlantValue.text = type.ifEmpty { "Not set" }
         }
+
+        // No-op body: this just keeps the switchMap LiveData active so catalogSpecies.value
+        // is populated on demand when showFavoriteSpeciesPickerDialog() reads it.
+        viewModel.catalogSpecies.observe(viewLifecycleOwner) {}
 
         viewModel.plantCount.observe(viewLifecycleOwner) { count ->
             binding.tvPlantCount.text =
@@ -173,22 +173,7 @@ class SettingsFragment : Fragment() {
     private fun setupClickListeners() {
         binding.layoutProfilePhoto.setOnClickListener { showPhotoSourceDialog() }
 
-        binding.rowNickname.setOnClickListener {
-            showSingleInputDialog(
-                title = "Nickname",
-                hint = "Enter nickname",
-                currentValue = viewModel.nickname.value.orEmpty(),
-                onConfirm = viewModel::updateNickname
-            )
-        }
-        binding.rowFavoritePlant.setOnClickListener {
-            showSingleInputDialog(
-                title = "Favorite Plant Type",
-                hint = "e.g. Succulents, Tropical, Herbs",
-                currentValue = viewModel.favoritePlantType.value.orEmpty(),
-                onConfirm = viewModel::updateFavoritePlantType
-            )
-        }
+        binding.rowFavoritePlant.setOnClickListener { showFavoriteSpeciesPickerDialog() }
         binding.rowDisplayName.setOnClickListener {
             showSingleInputDialog(
                 title = "Change Display Name",
@@ -277,7 +262,8 @@ class SettingsFragment : Fragment() {
                     .setTitle("Disable Location?")
                     .setMessage(
                         "FloraVault will stop recording where you identify plants. " +
-                        "You can re-enable this anytime."
+                        "You can re-enable this anytime. FloraVault will not use your " +
+                        "location for anything else."
                     )
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Disable") { _, _ ->
@@ -293,7 +279,8 @@ class SettingsFragment : Fragment() {
                         .setTitle("Location Access 📍")
                         .setMessage(
                             "FloraVault uses your location to record where you discovered " +
-                            "plants. Your location is never shared."
+                            "plants. Your location is never shared, and FloraVault will not " +
+                            "use it for anything else."
                         )
                         .setNegativeButton("Not Now", null)
                         .setPositiveButton("Allow") { _, _ ->
@@ -413,6 +400,25 @@ class SettingsFragment : Fragment() {
                     R.id.groupSettingsFragment,
                     Bundle().apply { putLong("groupId", groupId) }
                 )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showFavoriteSpeciesPickerDialog() {
+        val species = viewModel.catalogSpecies.value.orEmpty()
+        if (species.isEmpty()) {
+            snack("Identify or add a plant to your catalog first to pick a favorite species.")
+            return
+        }
+        val labels = species.map { it.commonName.ifBlank { it.scientificName } }.toTypedArray()
+        val currentIndex = labels.indexOf(viewModel.favoritePlantType.value).takeIf { it >= 0 } ?: -1
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Favorite Species")
+            .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
+                viewModel.updateFavoritePlantType(labels[which])
+                dialog.dismiss()
             }
             .setNegativeButton("Cancel", null)
             .show()

@@ -19,7 +19,7 @@ data class Plant(
     val lightRequirement: String = "Partial shade",
     val notes: String = "",
     val isHealthy: Boolean = true,
-    val geminiAdvice: String = "",
+    val aiAdvice: String = "",
     val groupId: Long? = null,
     // Reminder fields (added in DB version 6)
     val reminderMode: String = "NONE",         // NONE | CYCLE | TIME_BASED

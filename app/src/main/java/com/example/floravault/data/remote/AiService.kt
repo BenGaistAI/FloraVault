@@ -13,7 +13,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
-object GeminiService {
+object AiService {
 
     private var apiKey: String = ""
     private val client = OkHttpClient.Builder()
@@ -30,15 +30,15 @@ object GeminiService {
         val key = apiKey.trim()
         if (key.isNotBlank()) {
             this.apiKey = key
-            android.util.Log.d("GEMINI",
-                "OpenAI service initialised, key length: ${key.length}")
+            android.util.Log.d("AI_SERVICE",
+                "AI service initialised, key length: ${key.length}")
         }
     }
 
     suspend fun generateContent(prompt: String): String =
         withContext(Dispatchers.IO) {
             if (apiKey.isBlank())
-                error("OpenAI service not initialised")
+                error("AI service not initialised")
 
             val body = JSONObject().apply {
                 put("model", MODEL)
@@ -59,7 +59,7 @@ object GeminiService {
         prompt: String
     ): String = withContext(Dispatchers.IO) {
         if (apiKey.isBlank())
-            error("OpenAI service not initialised")
+            error("AI service not initialised")
 
         // Convert bitmap to base64
         val base64Image = bitmapToBase64(bitmap)
@@ -106,15 +106,15 @@ object GeminiService {
 
         val response = client.newCall(request).execute()
         val responseBody = response.body?.string()
-            ?: error("Empty response from OpenAI")
+            ?: error("Empty response from AI service")
 
         if (!response.isSuccessful) {
-            android.util.Log.e("GEMINI",
-                "OpenAI error ${response.code}: $responseBody")
+            android.util.Log.e("AI_SERVICE",
+                "AI service error ${response.code}: $responseBody")
             when (response.code) {
                 429 -> error("Rate limit exceeded — please wait and try again")
                 401 -> error("Invalid API key")
-                else -> error("API error ${response.code}: $responseBody")
+                else -> error("AI request failed (${response.code})")
             }
         }
 

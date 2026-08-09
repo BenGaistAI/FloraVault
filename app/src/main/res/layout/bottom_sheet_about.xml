@@ -397,7 +397,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Plant ID powered by PlantNet · Care advice powered by Gemini AI"
+                    android:text="Plant ID powered by PlantNet · Care advice powered by AI"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 

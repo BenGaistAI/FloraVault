@@ -32,14 +32,15 @@ android {
         )
         buildConfigField(
             "String",
-            "GEMINI_API_KEY",
-            "\"${localProps.getProperty("GEMINI_API_KEY", "")}\""
-        )
-        buildConfigField(
-            "String",
             "OPENAI_API_KEY",
             "\"${localProps.getProperty("OPENAI_API_KEY", "")}\""
         )
+        buildConfigField(
+            "String",
+            "MAPS_API_KEY",
+            "\"${localProps.getProperty("MAPS_API_KEY", "")}\""
+        )
+        manifestPlaceholders["MAPS_API_KEY"] = localProps.getProperty("MAPS_API_KEY", "")
     }
 
     buildTypes {
@@ -88,6 +89,9 @@ dependencies {
 
     // Location (Catalog geotagging)
     implementation(libs.play.services.location)
+
+    // Maps (Supplies Shopping Assistant — store results map)
+    implementation(libs.play.services.maps)
 
     // ViewPager2
     implementation(libs.androidx.viewpager2)

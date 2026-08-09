@@ -28,7 +28,7 @@ object HealthCheckService {
         val prompt = if (plant != null) buildPlantPrompt(plant) else buildGenericPrompt()
 
         val responseText = try {
-            GeminiService.generateContentWithImage(bitmap, prompt)
+            AiService.generateContentWithImage(bitmap, prompt)
         } catch (e: UnknownHostException) {
             android.util.Log.e("HEALTH_CHECK", "UnknownHostException: ${e.message}", e)
             throw IOException("No internet connection", e)

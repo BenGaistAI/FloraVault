@@ -33,6 +33,7 @@ import com.example.floravault.data.local.displayName
 import com.example.floravault.data.local.displaySubtitle
 import com.example.floravault.databinding.FragmentPlantProfileBinding
 import com.example.floravault.notifications.ReminderScheduler
+import com.example.floravault.ui.disease.HealthCheckResultFragment
 import com.example.floravault.ui.editor.PhotoEditorFragment
 import com.example.floravault.ui.home.HomeViewModel
 import com.example.floravault.ui.settings.PrivacySettings
@@ -747,7 +748,21 @@ class PlantProfileFragment : Fragment() {
         }.toTypedArray()
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Health Check History")
-            .setItems(items, null)
+            .setItems(items) { dialog, which ->
+                dialog.dismiss()
+                val entry = healthLogs[which]
+                if (entry.notes.isNotBlank()) {
+                    findNavController().navigate(
+                        R.id.action_profile_to_health_result,
+                        Bundle().apply {
+                            putString(HealthCheckResultFragment.ARG_RESULT_JSON, entry.notes)
+                            putBoolean(HealthCheckResultFragment.ARG_FROM_HISTORY, true)
+                        }
+                    )
+                } else {
+                    Snackbar.make(binding.root, "Details not available for this entry", Snackbar.LENGTH_SHORT).show()
+                }
+            }
             .setPositiveButton("Close", null)
             .show()
     }

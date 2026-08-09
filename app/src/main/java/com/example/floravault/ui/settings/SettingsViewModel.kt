@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.map
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
+import com.example.floravault.data.local.CatalogSpecies
 import com.example.floravault.data.local.PlantDatabase
 import com.example.floravault.data.repository.CatalogRepository
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -50,9 +51,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _isEmailUser = MutableLiveData<Boolean>()
     val isEmailUser: LiveData<Boolean> = _isEmailUser
 
-    private val _nickname = MutableLiveData<String>()
-    val nickname: LiveData<String> = _nickname
-
     private val _favoritePlantType = MutableLiveData<String>()
     val favoritePlantType: LiveData<String> = _favoritePlantType
 
@@ -62,6 +60,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val plantCount: LiveData<Int> = _currentUid.switchMap { uid ->
         if (uid != null) dao.getAllPlants(uid).map { it.size }
         else MutableLiveData<Int>(0)
+    }
+
+    // Source list for the "Favorite Species" picker — species the user has identified/cataloged.
+    val catalogSpecies: LiveData<List<CatalogSpecies>> = _currentUid.switchMap { uid ->
+        if (uid != null) catalogRepository.getSpeciesForUser(uid)
+        else MutableLiveData<List<CatalogSpecies>>(emptyList())
     }
 
     private val _isLoading = MutableLiveData(false)
@@ -116,23 +120,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     // it does not read from the local disk cache after an app restart.
     private fun loadProfile() {
         val uid = auth.currentUser?.uid ?: run {
-            _nickname.value = ""
             _favoritePlantType.value = ""
             return
         }
         // Show local data immediately — no loading flash for the user.
-        _nickname.value = prefs.getString(prefKey(uid, "nickname"), "").orEmpty()
         _favoritePlantType.value = prefs.getString(prefKey(uid, "favoritePlantType"), "").orEmpty()
 
         // Fetch from Firebase to pick up edits from other devices.
         profileRef(uid).get()
             .addOnSuccessListener { snapshot ->
-                snapshot.child("nickname").getValue(String::class.java)
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { remote ->
-                        _nickname.postValue(remote)
-                        prefs.edit().putString(prefKey(uid, "nickname"), remote).apply()
-                    }
                 snapshot.child("favoritePlantType").getValue(String::class.java)
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { remote ->
@@ -140,14 +136,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         prefs.edit().putString(prefKey(uid, "favoritePlantType"), remote).apply()
                     }
             }
-    }
-
-    fun updateNickname(nickname: String) {
-        val uid = auth.currentUser?.uid ?: return
-        prefs.edit().putString(prefKey(uid, "nickname"), nickname).apply()
-        _nickname.value = nickname
-        _event.value = SettingsEvent.Success("Nickname updated!")
-        profileRef(uid).child("nickname").setValue(nickname)
     }
 
     fun updateFavoritePlantType(plantType: String) {
@@ -226,7 +214,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         // Account isolation is enforced by userId-scoped queries, not by deleting rows.
         // The Catalog is the exception: it is explicitly cleared from Room on sign-out.
         val uid = auth.currentUser?.uid
-        _nickname.value = ""
         _favoritePlantType.value = ""
         _displayName.value = ""
         _email.value = ""

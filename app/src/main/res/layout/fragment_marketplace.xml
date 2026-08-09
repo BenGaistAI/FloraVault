@@ -236,16 +236,17 @@
             app:cardBackgroundColor="@android:color/transparent"
             app:strokeWidth="0dp">
 
-            <FrameLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_supplies_card">
+                android:orientation="vertical">
 
-                <!-- Main content -->
+                <!-- Dark header -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
+                    android:background="@drawable/bg_supplies_card"
                     android:padding="20dp">
 
                     <TextView
@@ -260,202 +261,191 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Find everything your plants need, near you"
+                        android:text="Find what your plants need, nearby"
                         android:textSize="12sp"
                         android:textColor="#CDFFFFFF" />
 
-                    <!-- Category tiles grid with overlay -->
-                    <FrameLayout
+                </LinearLayout>
+
+                <!-- Light content panel -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@color/white"
+                    android:padding="16dp">
+
+                    <!-- A) Search bar -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilSuppliesSearch"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp">
+                        android:hint="Search for a product..."
+                        app:boxCornerRadiusBottomEnd="24dp"
+                        app:boxCornerRadiusBottomStart="24dp"
+                        app:boxCornerRadiusTopEnd="24dp"
+                        app:boxCornerRadiusTopStart="24dp"
+                        app:startIconDrawable="@drawable/ic_search">
 
-                        <!-- 2x2 grid using nested LinearLayouts -->
-                        <LinearLayout
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etSuppliesSearch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:weightSum="1">
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1" />
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal">
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                                <FrameLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="90dp"
-                                    android:layout_weight="1"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_marginBottom="6dp"
-                                    android:background="@drawable/shape_category_tile"
-                                    android:gravity="center">
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:gravity="center"
-                                        android:layout_gravity="center">
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="💧"
-                                            android:textSize="32sp"
-                                            android:gravity="center" />
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginTop="4dp"
-                                            android:text="Water &amp; Soil"
-                                            android:textSize="11sp"
-                                            android:textColor="#FFFFFFFF"
-                                            android:gravity="center" />
-                                    </LinearLayout>
-                                </FrameLayout>
+                    <ProgressBar
+                        android:id="@+id/progressSearch"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:indeterminate="true"
+                        android:visibility="gone" />
 
-                                <FrameLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="90dp"
-                                    android:layout_weight="1"
-                                    android:layout_marginStart="6dp"
-                                    android:layout_marginBottom="6dp"
-                                    android:background="@drawable/shape_category_tile"
-                                    android:gravity="center">
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:gravity="center"
-                                        android:layout_gravity="center">
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="🪲"
-                                            android:textSize="32sp"
-                                            android:gravity="center" />
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginTop="4dp"
-                                            android:text="Pest Control"
-                                            android:textSize="11sp"
-                                            android:textColor="#FFFFFFFF"
-                                            android:gravity="center" />
-                                    </LinearLayout>
-                                </FrameLayout>
+                    <!-- B) Category chips -->
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:scrollbars="none">
 
-                            </LinearLayout>
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupCategories"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:singleLine="true">
 
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal">
-
-                                <FrameLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="90dp"
-                                    android:layout_weight="1"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_marginTop="6dp"
-                                    android:background="@drawable/shape_category_tile"
-                                    android:gravity="center">
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:gravity="center"
-                                        android:layout_gravity="center">
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="🌱"
-                                            android:textSize="32sp"
-                                            android:gravity="center" />
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginTop="4dp"
-                                            android:text="Fertilizers"
-                                            android:textSize="11sp"
-                                            android:textColor="#FFFFFFFF"
-                                            android:gravity="center" />
-                                    </LinearLayout>
-                                </FrameLayout>
-
-                                <FrameLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="90dp"
-                                    android:layout_weight="1"
-                                    android:layout_marginStart="6dp"
-                                    android:layout_marginTop="6dp"
-                                    android:background="@drawable/shape_category_tile"
-                                    android:gravity="center">
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:gravity="center"
-                                        android:layout_gravity="center">
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="🪴"
-                                            android:textSize="32sp"
-                                            android:gravity="center" />
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginTop="4dp"
-                                            android:text="Pots &amp; Tools"
-                                            android:textSize="11sp"
-                                            android:textColor="#FFFFFFFF"
-                                            android:gravity="center" />
-                                    </LinearLayout>
-                                </FrameLayout>
-
-                            </LinearLayout>
-
-                        </LinearLayout>
-
-                        <!-- Coming Soon overlay (covers grid only) -->
-                        <FrameLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="#BB111111">
-
-                            <TextView
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatWater"
+                                style="@style/Widget.Material3.Chip.Filter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:text="COMING SOON"
-                                android:textSize="22sp"
-                                android:textStyle="bold"
-                                android:textColor="#FFFFFF"
-                                android:letterSpacing="0.15"
-                                android:rotation="-30"
-                                android:alpha="0.9" />
+                                android:text="💧 Water" />
 
-                        </FrameLayout>
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatSoil"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🌱 Soil" />
 
-                    </FrameLayout>
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatFeeding"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🪲 Feeding" />
 
-                    <!-- Button lives below the overlay, always tappable -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnFindStores"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatPots"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🪴 Pots" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatTools"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="✂️ Tools" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatLighting"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="💡 Lighting" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatPestControl"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🔬 Pest Control" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipCatClimate"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🌡️ Climate" />
+
+                        </com.google.android.material.chip.ChipGroup>
+
+                    </HorizontalScrollView>
+
+                    <!-- C) Suggested for your garden -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Suggested for your garden 🌿"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/green_900" />
+
+                        <TextView
+                            android:id="@+id/tvSuggestionsCached"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:text="✓ cached"
+                            android:textColor="#9E9E9E"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+
+                        <ImageButton
+                            android:id="@+id/btnRefreshSuggestions"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Refresh suggestions"
+                            android:padding="4dp"
+                            android:src="@drawable/ic_refresh"
+                            app:tint="@color/green_700" />
+
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/progressSuggestions"
+                        style="?android:attr/progressBarStyleSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="Find Stores Near Me →"
-                        android:textColor="#FFF8F0"
-                        app:strokeColor="#80FFFFFF"
-                        app:cornerRadius="20dp"
-                        android:paddingStart="20dp"
-                        android:paddingEnd="20dp" />
+                        android:layout_gravity="start"
+                        android:layout_marginTop="10dp" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/scrollSuggestions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none"
+                        android:visibility="gone">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupSuggestions"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:singleLine="true" />
+
+                    </HorizontalScrollView>
 
                 </LinearLayout>
 
-            </FrameLayout>
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ── Section 4: Tip of the Day ─────────────────────────── -->

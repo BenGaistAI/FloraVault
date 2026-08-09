@@ -108,9 +108,14 @@ class MainActivity : AppCompatActivity() {
     private fun observeNavController() {
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val isMain = destination.id == R.id.mainPagerFragment
-            binding.bottomNavigationView.isVisible = isMain
-            binding.root.updatePadding(bottom = if (isMain) 0 else navBarHeight)
             tabBackCallback.isEnabled = isMain
+            // Deferred to the next frame so this resize lands after the fragment transaction's
+            // own view swap instead of resizing the outgoing screen's container mid-transition
+            // (which was visible as a one-frame "jump" right before the new screen appeared).
+            binding.root.post {
+                binding.bottomNavigationView.isVisible = isMain
+                binding.root.updatePadding(bottom = if (isMain) 0 else navBarHeight)
+            }
         }
     }
 

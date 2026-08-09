@@ -99,7 +99,10 @@ class RootTimelineAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             tvIcon.text = iconFor(log.action)
             tvAction.text = log.action
             tvTimestamp.text = formatTimestamp(log.timestamp)
-            if (log.notes.isNotBlank()) {
+            // Health check notes hold the full serialized result (JSON) for the detail screen —
+            // the action text ("Health Check: Healthy") already summarizes it for the timeline.
+            val isHealthCheck = log.action.startsWith("Health Check")
+            if (log.notes.isNotBlank() && !isHealthCheck) {
                 tvNotes.isVisible = true
                 tvNotes.text = log.notes
             } else {
